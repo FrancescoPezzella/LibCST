@@ -39,8 +39,10 @@ Next free ID: **B-091**
   - **Owner's rule: no changes to type hints or parameters.** Every annotation stays
     exactly as it is (`Optional[X]`, `Union[X, Y]`, `List[...]`, `Dict[...]`, quoted
     annotations, `TypeVar`s, …), every import from `typing`/`typing_extensions` stays,
-    and so does every version branch or fallback that only chooses a typing import
-    (for example the `ParamSpec` import in `libcst/codemod/_dummy_pool.py`). No
+    and so does every version branch or fallback that chooses where a typing name is
+    imported from, including `typing` vs `collections.abc` (for example the
+    `ParamSpec` import in `libcst/codemod/_dummy_pool.py` and the
+    `Iterable`/`Sequence` import in `libcst/_flatten_sentinel.py`). No
     function or method signature changes: parameter names, order, defaults, `*`/`/`
     markers and annotations stay as they are. If a change touches a type hint or a
     parameter, leave the old version.
@@ -53,9 +55,13 @@ Next free ID: **B-091**
     (see B-009). Check with `ruff rule <code>` that no other selected rule touches
     annotations or signatures in the Ruff version used, and ignore it too if it does.
     This includes removing `sys.version_info` branches and `try/except ImportError`
-    fallbacks for versions below 3.10 that are not about typing, for example in
-    `libcst/_flatten_sentinel.py`. Leave the legacy parso tokenizer's `version_info`
-    checks alone: they describe the code being parsed, not the interpreter.
+    fallbacks for versions below 3.10 that are not about typing or imports of typing
+    names, for example the `< (3, 9)` check in
+    `ConvertTypeComments.__init__` (`libcst/codemod/commands/convert_type_comments.py`)
+    and `skipIf` conditions for old versions in the tests. Removing such a skip only
+    drops a condition that can no longer be true; it does not weaken the test. Leave
+    the legacy parso tokenizer's `version_info` checks alone: they describe the code
+    being parsed, not the interpreter.
   - The diff contains no changed annotation, `typing` import or `def`/`lambda`
     signature. Say in the PR how you checked this (for example by reviewing every
     changed line that contains `:`, `->` or `def`); the reviewer checks it too.
@@ -366,10 +372,22 @@ Next free ID: **B-091**
   newline) where no parentheses surround them generate invalid code: `foo:Foo\n=bar`
   (#488) and `a\n== b` (#911). libcst raises `CSTValidationError` for comparable
   cases elsewhere.
-- Acceptance: constructing these nodes raises `CSTValidationError` when the newline is
-  not inside parentheses; parenthesized versions and all parser output still validate.
-  Tests for both nodes.
-- Notes: Confidence medium. Do not add parentheses automatically (that is B-048).
+- Acceptance: the check must run where the enclosing parentheses are known, because a
+  node is built before its parent:
+  - `AnnAssign`: an annotated assignment is a statement and is never inside
+    parentheses, so `AnnAssign` itself may raise `CSTValidationError` at construction
+    when the whitespace around its `=` is a `ParenthesizedWhitespace`. A backslash
+    continuation (`x: int \` newline `= 1`, stored as `SimpleWhitespace`) stays valid.
+  - `Comparison`: the newline may be legal because of parentheses further out (the
+    parser produces exactly this for `f(a\n == b)`), so the `Comparison` cannot check
+    it on its own. Do the check where that context exists, for example while
+    generating code (tracking whether the output is inside parentheses) or in the
+    enclosing statement node. Choose one and explain the choice in the PR.
+  - Parenthesized versions, `f(a\n == b)` and all other parser output still validate
+    and round-trip. Tests for both nodes.
+- Notes: Confidence medium. Do not add parentheses automatically (that is B-048). If the
+  `Comparison` part has no clean place for the check, finish `AnnAssign`, and park the
+  `Comparison` part with the options (B-019 has the same question).
 
 ### B-019 · Removing parentheses around a call chain generates invalid code
 - Type: upstream-fix
