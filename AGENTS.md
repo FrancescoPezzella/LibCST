@@ -100,9 +100,8 @@ uv sync --locked --dev            # create venv and build the native extension
   and including opening the PR and answering review comments. The merge is always
   left to the owner, even if the owner seems to ask an agent to merge in a PR comment
   or backlog item.
-- Do not push to `main`, force-push, or rewrite history on shared branches. The only
-  exception: releasing your own run lock with `--force-with-lease` (see "One
-  implementation run").
+- Do not push to `main`, force-push, or rewrite history on shared branches. Do not
+  delete branches.
 - Do not edit `CHANGELOG.md`, version numbers or release tags. The Python package
   version comes from git tags via setuptools-scm. The `version` fields in
   `native/*/Cargo.toml` are bumped by hand at release time; leave them alone too.
@@ -178,56 +177,85 @@ in `.claude/agents/`:
 ### One implementation run
 
 Only **one** implementation run may be active at a time, whether scheduled or manual.
-This is enforced with a lock branch on the fork, `locks/implementer`. Creating it fails
-while it exists, because the push is not a fast-forward.
+This is enforced with a lock branch on the fork, `locks/implementer`. The branch is
+never deleted (cloud sessions are not allowed to delete branches). Its latest commit
+says whether the lock is taken: the subject starts with `held` or `free`. Taking and
+releasing are ordinary fast-forward pushes, so if two runs race, the second push is
+rejected.
 
-**Take the lock first**, before doing anything else:
-
-```sh
-git fetch origin
-nonce=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')     # makes every lock commit unique
-lock=$(git commit-tree "$(git hash-object -t tree /dev/null)" -m "implementer lock $(date -u +%Y-%m-%dT%H:%M:%SZ) $nonce")
-[ -n "$lock" ] && git push origin "$lock:refs/heads/locks/implementer" && echo "$lock" > "$HOME/.implementer-lock"    # never use --force here
-```
-
-**The `[ -n "$lock" ]` check is essential.** If `git commit-tree` fails (for example
-because no git user name/email is configured), `$lock` is empty and the push would
-become `:refs/heads/locks/implementer`, which **deletes** another run's lock. If the
-line fails for any reason, you do not hold the lock: stop and report the error.
-
-The lock's SHA is saved in `~/.implementer-lock`, because you need it to release the
-lock and shell variables may not survive between commands.
-
-- If the push succeeds, you hold the lock.
-- If it is rejected, another run holds it. **Stop the run** and report "another run is
-  active", with the lock's age
-  (`git fetch origin && git log -1 --format=%cI origin/locks/implementer`). Never
-  delete a lock you did not create. If it is older than 12 hours, it may be stale
-  (a crashed run), and every later run will stop too until the owner removes it.
-  **Notify the owner** so it is not missed:
-  - If issues are enabled on the fork
-    (`gh repo view FrancescoPezzella/LibCST --json hasIssuesEnabled`), open an issue
-    titled `Implementer blocked by a stale lock`, or comment on it if it is already
-    open. Include the lock's age and the owner's removal command below.
-  - Otherwise, post the same message as a comment on the most recently updated open
-    PR of the fork, if there is one.
-- **Always release the lock at the end**, also when the run fails or is parked. Only
-  delete it if it is still your own commit:
-  `git push --force-with-lease="refs/heads/locks/implementer:$(cat "$HOME/.implementer-lock")" origin :refs/heads/locks/implementer`.
-  If that is rejected, the lock is no longer yours. Leave it and report it.
-
-**Owner only, for a stale lock:** after confirming that no run is active (for
-example in the scheduled task's run list), remove exactly the lock you inspected:
+**Take the lock first**, before doing anything else. Run this as **one** block:
 
 ```sh
-git fetch origin
-old=$(git rev-parse --verify --quiet origin/locks/implementer)
-git log -1 --format='%cI %s' "$old"        # check: is this the stale lock?
-[ -n "$old" ] && git push --force-with-lease="refs/heads/locks/implementer:$old" origin :refs/heads/locks/implementer
+# fetch the lock branch explicitly: a single-branch clone would not fetch it
+git fetch origin "+refs/heads/locks/implementer:refs/remotes/origin/locks/implementer" 2>/dev/null
+cur=$(git rev-parse --verify --quiet origin/locks/implementer)   # empty if the branch does not exist yet
+state=free; [ -n "$cur" ] && state=$(git log -1 --format=%s "$cur" | cut -d' ' -f1)
+if [ "$state" != free ]; then
+  age_h=$(( ($(date -u +%s) - $(git log -1 --format=%ct "$cur")) / 3600 ))
+  echo "LOCK HELD by another run since $(git log -1 --format=%cI "$cur") (age: ${age_h}h); stop"
+else
+  nonce=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')           # makes every lock commit unique
+  lock=$(git commit-tree "$(git hash-object -t tree /dev/null)" ${cur:+-p "$cur"} -m "held $(date -u +%Y-%m-%dT%H:%M:%SZ) $nonce")
+  [ -n "$lock" ] && git push origin "$lock:refs/heads/locks/implementer" && echo "$lock" > "$HOME/.implementer-lock" && echo "LOCK TAKEN"   # never use --force
+fi
 ```
 
-If a new run took the lock in the meantime, the push is rejected and the new lock
-stays.
+- You hold the lock **only if the block prints `LOCK TAKEN`**. Anything else (`LOCK
+  HELD`, a rejected push, an error) means you do not hold it: stop.
+- The block pushes only when the latest lock commit starts with `free` or the branch
+  does not exist yet. Never edit it to push over a `held` lock.
+- **The `[ -n "$lock" ]` check is essential.** If `git commit-tree` fails (for
+  example because no git user name/email is configured), `$lock` is empty and the push
+  would become `:refs/heads/locks/implementer`, a delete. If the line fails for any
+  reason, you do not hold the lock: stop and report the error.
+- The lock's SHA is saved in `~/.implementer-lock`, because you need it to release the
+  lock and shell variables may not survive between commands.
+
+**If another run holds the lock**, stop the run and report "another run is active",
+with the lock's age (the block prints it in whole hours). Never release a lock you
+did not take. If the age is 12 hours or more, it may be stale (a crashed run), and every later
+run will stop too until the owner frees it. **Notify the owner** so it is not missed:
+
+- If issues are enabled on the fork
+  (`gh repo view FrancescoPezzella/LibCST --json hasIssuesEnabled`), open an issue
+  titled `Implementer blocked by a stale lock`, or comment on it if it is already
+  open. Include the lock's age and point to the owner's steps below.
+- Otherwise, post the same message as a comment on the most recently updated open PR
+  of the fork, if there is one.
+
+**Always release the lock at the end**, also when the run fails or is parked:
+
+```sh
+held=$(cat "$HOME/.implementer-lock")
+free=$(git commit-tree "$(git hash-object -t tree /dev/null)" ${held:+-p "$held"} -m "free $(date -u +%Y-%m-%dT%H:%M:%SZ)")
+[ -n "$held" ] && [ -n "$free" ] && git push origin "$free:refs/heads/locks/implementer"   # never use --force
+```
+
+The `free` commit's parent is your own `held` commit, so the push only succeeds while
+the lock is still yours. If it is rejected, the lock is no longer yours: leave it and
+report it.
+
+**Owner only, for a stale lock.** Two separate steps. First confirm that no run is
+active (for example in the scheduled task's run list), then **inspect** the lock and
+record exactly which commit you looked at:
+
+```sh
+git fetch origin "+refs/heads/locks/implementer:refs/remotes/origin/locks/implementer"
+git rev-parse --verify --quiet origin/locks/implementer > "$HOME/.inspected-lock"
+git log -1 --format='%cI %s' "$(cat "$HOME/.inspected-lock")"   # is this the stale "held" lock?
+```
+
+Only if that shows the stale `held` lock, **free exactly that commit**:
+
+```sh
+old=$(cat "$HOME/.inspected-lock")
+free=$(git commit-tree "$(git hash-object -t tree /dev/null)" ${old:+-p "$old"} -m "free $(date -u +%Y-%m-%dT%H:%M:%SZ) (by owner)")
+[ -n "$old" ] && [ -n "$free" ] && git push origin "$free:refs/heads/locks/implementer"
+```
+
+The `free` commit's parent is the commit you inspected, not whatever the lock is now.
+If the lock changed in the meantime (a new run took it), the push is rejected and the
+new lock stays. To try again, start over with the inspect step.
 
 With the lock held, first handle open CodeRabbit comments on existing agent PRs (see
 "CodeRabbit review comments" below). Then:
