@@ -136,9 +136,10 @@ Next free ID: **B-091**
     then `ruff format`;
     `uv run poe lint` runs `ruff check` and `ruff format --check` instead of `_flake8`
     and `_ufmt`. `_slotscheck` and `_check_copyright` stay: Ruff does not replace them.
-  - `black`, `flake8`, `ufmt`, `usort` and `fixit` are removed from the dev
-    dependencies, `.flake8` is deleted, and `[tool.black]`/`[tool.ufmt]` are
-    replaced by `[tool.ruff]` with `target-version = "py311"`.
+  - `black` (unless it is kept for `test_codemod_cli.py`, see below), `flake8`,
+    `ufmt`, `usort` and `fixit` are removed from the dev dependencies, `.flake8` is
+    deleted, and `[tool.black]`/`[tool.ufmt]` are replaced by `[tool.ruff]` with
+    `target-version = "py311"`.
   - The Ruff rule set covers at least what `.flake8` enforces today, plus `UP`
     (pyupgrade) and `I` (isort), so the code stays modern. List the deliberate
     differences from the old flake8 config in the PR body.
@@ -177,7 +178,10 @@ Next free ID: **B-091**
     `.github/workflows/ci.yml`, and `AGENTS.md` (the commands table and the "Style"
     line under Conventions).
   - Put the bulk reformat in its own commit, separate from the config change, and add
-    that commit's SHA to `.git-blame-ignore-revs` (create it if needed).
+    that commit's SHA to `.git-blame-ignore-revs` (create it if needed). That SHA only
+    stays valid if the PR is merged with "Create a merge commit": say so at the top of
+    the PR body. If the PR is squash- or rebase-merged anyway, the SHA must be replaced
+    by the one on `main` afterwards; the owner can add a small item for that.
   - Full test suite, lint, codegen-clean and typecheck pass.
 - Notes: Confidence medium. With a Black-compatible configuration the reformat diff
   should be small; if it is still too big for one run, park it with a proposal to split
@@ -604,7 +608,7 @@ Next free ID: **B-091**
   when Black is updated.
 - Acceptance: the test checks that the formatter error is reported, without depending on
   Black's wording or version (for example a fake formatter command that always fails).
-  It passes with the Black version pinned after B-003.
+  It passes with whatever formatter the test uses after B-003.
 - Notes: Confidence medium. B-003 may already have changed this test; if so, check
   whether anything is left and close the item in its PR. Upstream PR
   Instagram/LibCST#1440 (other author, open) only updates the input.
@@ -695,18 +699,6 @@ Next free ID: **B-091**
   issue's example with it and mention the result in the PR.
 - Notes: Confidence medium.
 
-### B-042 · `Assign.value` can be a `StarredElement`, which its annotation does not allow
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#501
-- Depends on: B-003
-- Context: `f = *2` parses into `Assign(value=StarredElement(...))`, but `Assign.value`
-  is annotated as `BaseExpression`. CPython rejects `f = *2` ("can't use starred
-  expression here"); `f = *a, b` is a `Tuple`.
-- Acceptance: the parser rejects `f = *2` like CPython does, so the annotation stays
-  correct; `f = *a, b` and `f = (*a, b)` still parse. If rejecting turns out to break
-  valid code, widen the annotation instead and explain why in the PR.
-- Notes: Confidence medium-low.
-
 ### B-043 · `AsName.name` type annotation is too narrow
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#503
@@ -782,8 +774,8 @@ Next free ID: **B-091**
 - Type: fork
 - Upstream: none
 - Depends on: B-002
-- Context: The CST node classes already have `__slots__`: 203 classes, mostly in
-  `libcst/_nodes/` and a few in other modules such as `_position.py`, use
+- Context: The CST node classes already have `__slots__`: 203 classes, mostly nodes in
+  `libcst/_nodes/` and some others such as the parser partials, use
   `@add_slots` from `libcst/_add_slots.py`, a copy of an old backport of the
   dataclasses module. Since Python 3.10 the standard library does the same with
   `@dataclass(slots=True)`.
@@ -811,6 +803,21 @@ Next free ID: **B-091**
   make the code faster; a speed gain is not expected, the gain is less custom code.
   The owner decides whether it goes to *Ready*. If pyre does not understand
   `slots=True`, park the item with the errors.
+
+### B-042 · The parser accepts `f = *2`, which CPython rejects
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#501
+- Depends on: B-003
+- Context: The issue reported that `Assign.value` can be a `StarredElement`, which was
+  not a `BaseExpression` then. That part is fixed: `StarredElement` is now a
+  `BaseExpression` (checked on libcst 1.9.0). What is left: `f = *2` parses into
+  `Assign(value=StarredElement(...))`, while CPython rejects it ("can't use starred
+  expression here"). `f = *a, b` is a valid `Tuple`.
+- Acceptance: the parser rejects `f = *2` like CPython does; `f = *a, b`,
+  `f = (*a, b)` and `f = [*a]` still parse and round-trip. Native fixture and test.
+- Notes: Confidence medium-low. Low priority: libcst accepting a little invalid code
+  does not break round-tripping. Moved out of *Ready* during review, because the
+  reported bug no longer exists; the owner may also move it to *Rejected*.
 
 <!-- Feature requests and other changes from upstream issues, added 2026-12-11. Each
      needs the owner's decision; most also need a design decision before an agent can
