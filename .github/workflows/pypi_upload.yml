@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build:
-    uses: ./.github/workflows/build.yml
+    uses: $/.github/workflows/build.yml
     with:
       checkout_ref: ${{ inputs.release_ref || github.ref }}
   upload_release:
