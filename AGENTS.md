@@ -116,9 +116,13 @@ uv sync --locked --dev            # create venv and build the native extension
 ## Fork-specific rules
 
 - **Two kinds of change.** Every backlog item has a type:
-  - `upstream-fix`: a fix that could be sent upstream later. Keep the diff minimal
-    and in upstream style, and do not mix in fork-only changes, so the commit can be
-    cherry-picked onto upstream `main`.
+  - `upstream-fix`: a fix that could be sent upstream later. Keep the diff minimal and
+    limited to the fix, and do not mix in fork-only behaviour. Follow the fork's own
+    code style and lint rules. The fork uses newer Python syntax than upstream
+    (B-001, B-002) but keeps its formatting as close to upstream's Black style as Ruff
+    allows (B-003). Cherry-picking onto upstream `main` should then need little or no
+    reformatting, only small changes where the fix uses syntax that upstream's oldest
+    supported Python version lacks.
   - `fork`: a change only for this fork. May diverge from upstream.
 - **Upstream remote.** To compare with or pull from the original project:
   `git remote add upstream https://github.com/Instagram/LibCST.git && git fetch upstream`
@@ -230,7 +234,10 @@ With the lock held, first handle open CodeRabbit comments on existing agent PRs 
 
 1. Read `BACKLOG.md`. Take the **first** item under *Ready* that has no branch yet:
    check with `git ls-remote --heads origin 'agent/*'`. A branch named
-   `agent/<ITEM-ID>-…` means the item is already being worked on; skip it.
+   `agent/<ITEM-ID>-…` means the item is already being worked on; skip it. Also skip
+   an item with a `Depends on:` line unless every item it names is under *Done* in
+   `BACKLOG.md` on `origin/main` (that is, its PR has been merged). If no item is
+   left, stop and report that nothing is ready.
 2. **Claim the item right away.** Create branch `agent/<ITEM-ID>-<short-slug>` from
    the latest `origin/main` and push it immediately, before doing any work
    (`git push -u origin HEAD`). This makes the claim visible to later runs. If a later

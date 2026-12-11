@@ -18,8 +18,9 @@ one backlog item ID and work on the branch that is already checked out.
    Commit the failing test **on its own** first (`Add failing test for … (<ITEM-ID>)`),
    so the reviewer can see the test existed before the fix.
 3. **Fix.** Make the smallest change that meets the acceptance criteria. For
-   `upstream-fix` items, keep upstream style and do not include unrelated changes. Do
-   not refactor code around the fix.
+   `upstream-fix` items, keep the diff limited to the fix and do not include unrelated
+   changes; follow the fork's own style and lint rules (see "Two kinds of change" in
+   `AGENTS.md`). Do not refactor code around the fix.
 4. **Verify.** Run every check from "Before every commit" in `AGENTS.md` that applies.
    At minimum: the new test, the test modules for the area you touched, format, lint,
    and the full `uv run poe test` before you finish. Rust changes also need
