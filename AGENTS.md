@@ -213,8 +213,17 @@ lock and shell variables may not survive between commands.
   If that is rejected, the lock is no longer yours. Leave it and report it.
 
 **Owner only, for a stale lock:** after confirming that no run is active (for
-example in the scheduled task's run list), remove it with
-`git push origin --delete locks/implementer`.
+example in the scheduled task's run list), remove exactly the lock you inspected:
+
+```sh
+git fetch origin
+old=$(git rev-parse --verify --quiet origin/locks/implementer)
+git log -1 --format='%cI %s' "$old"        # check: is this the stale lock?
+[ -n "$old" ] && git push --force-with-lease="refs/heads/locks/implementer:$old" origin :refs/heads/locks/implementer
+```
+
+If a new run took the lock in the meantime, the push is rejected and the new lock
+stays.
 
 With the lock held, first handle open CodeRabbit comments on existing agent PRs (see
 "CodeRabbit review comments" below). Then:
