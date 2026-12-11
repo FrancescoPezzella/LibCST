@@ -102,18 +102,48 @@ Next free ID: **B-091**
 - Acceptance:
   - The package requires Python 3.11 or newer at runtime. Parsing code written for
     older Python versions keeps working (see B-001).
-  - The owner's rule from B-001 applies: **no changes to type hints or parameters.**
-    Annotations, `typing`/`typing_extensions` imports, typing fallbacks and function
-    signatures stay exactly as they are (so no `typing.Self`, no moving
-    `typing_extensions` imports to `typing`).
-  - Within that rule, modernize to 3.11 with the same tool run and the same ignore list
-    as B-001 (`--target-version py311`), and remove the remaining
-    `sys.version_info < (3, 11)` branches and fallbacks that are not about typing (for
-    example `tomli` → `tomllib`), if there are any. Same check of the diff as in B-001.
+  - **Owner's typing rule** (narrowed by the owner after B-001, which followed a stricter
+    version). Only two type-hint rewrites are forbidden:
+    - builtin generics: `List[...]` → `list[...]`, and likewise `Dict`, `Set`,
+      `Tuple`, `Type`, `FrozenSet`, … (Ruff `UP006`);
+    - PEP 695 type parameters: `T = TypeVar("T")` → `def f[T](...)`, `class C[T]`,
+      `type X = …` (Ruff `UP040`, `UP046`, `UP047`, `UP049`).
+
+    Everything else may be modernized, as long as it is mechanical and safe: for
+    example `Optional[X]` → `X | None`, `Union[X, Y]` → `X | Y`, imports from
+    `collections.abc` instead of `typing`, `typing_extensions` names that 3.11's
+    `typing` has, and the typing fallbacks for old versions. Signatures keep their
+    parameter names, order, defaults and `*`/`/` markers; only their annotations may
+    change, within this rule.
+  - Modernize to 3.11 with a tool run through `uvx`, in its own commit:
+    `uvx ruff check --select UP --ignore UP006,UP008,UP040,UP046,UP047,UP049 --target-version py311 --fix libcst scripts`.
+    `UP008` (`super(X, self)` → `super()`) stays ignored for a different reason: it
+    breaks in classes rebuilt by `@add_slots` (see B-009). Check with `ruff rule <code>`
+    that no other selected rule makes one of the two forbidden rewrites. Before the run,
+    remove the `# noqa: UP036` comments that B-001 added in `libcst/_flatten_sentinel.py`
+    and `libcst/codemod/_dummy_pool.py`: those typing branches may go now. Also remove
+    the remaining `sys.version_info < (3, 11)` branches and fallbacks (for example
+    `tomli` → `tomllib`), if there are any.
+  - After the run, `UP035` still **reports** `typing.List`, `typing.Dict` and similar
+    names as deprecated. It cannot fix them, and they fall under the forbidden
+    builtin-generics rewrite: leave them exactly as they are. The run does leave
+    imports that are no longer used (for example `Optional` and `Union` after the
+    `X | None` rewrite): remove those (`uvx ruff check --select F401 --fix libcst scripts`,
+    then check every removal in `__init__.py` files, which may be re-exports) and run
+    `uv run poe format`.
+  - Codegen reads the node classes' annotations. If the rewrite changes annotations in
+    `libcst/_nodes/`, regenerate the code (`uv run python -m libcst.codegen.generate all`)
+    and commit the result. If the generator cannot handle a rewritten annotation, or
+    its output would change the public API, keep the old annotation there and say so
+    in the PR.
+  - Say in the PR how you checked that the diff contains neither forbidden rewrite (for
+    example by searching the added lines for `list[`, `dict[`, `set[`, `tuple[`,
+    `type[` and for `def`/`class` names followed by `[`); the reviewer checks it too.
   - This item explicitly allows changing: `pyproject.toml` (`requires-python`, the
     3.10 classifier, `[tool.black] target-version` → `py311`, and `python_version`
-    markers that become always true or always false, except those of
-    typing-only dependencies such as `typing-extensions`), the
+    markers that become always true or always false, including the
+    `typing-extensions; python_version < '3.10'` dependency, if no code needs it any
+    more), the
     `.github/workflows/ci.yml` test matrix (remove `"3.10"`) and the `native` job's
     `"3.10"` entry (→ `"3.11"`), `.github/workflows/pypi_upload.yml` (its `"3.10"` pin,
     → the newest version that works, as in B-001), `uv.lock` and `[tool.cibuildwheel]`.
@@ -143,11 +173,15 @@ Next free ID: **B-091**
   - The Ruff rule set covers at least what `.flake8` enforces today, plus `UP`
     (pyupgrade) and `I` (isort), so the code stays modern. List the deliberate
     differences from the old flake8 config in the PR body.
-  - The owner's rule from B-001 applies here too: Ruff must never ask for, or make,
-    changes to type hints or parameters. Put the same `UP` rules as in B-001 in
-    `ignore` (with a comment that explains why), do not enable `FA`, and check that no
-    other enabled rule rewrites annotations, typing imports or signatures. The
-    `# noqa: UP036` comments from B-001 on the typing branches must keep working.
+  - The owner's typing rule from B-002 applies here too: Ruff must never ask for, or
+    make, the two forbidden rewrites (builtin generics and PEP 695 type parameters).
+    Put `UP006`, `UP040`, `UP046`, `UP047` and `UP049` in `ignore`, with a comment
+    that explains why, and also `UP008` (see B-002 for why) and `UP035`: it would keep
+    asking to replace `typing.List`, `typing.Dict` and similar with builtin generics
+    (B-002 already moved the other imports to `collections.abc`). Check with `ruff rule`
+    that no other enabled rule asks for or makes one of those two rewrites. Do not enable `FA`:
+    `from __future__ import annotations` changes how annotations are evaluated at
+    runtime, which codegen relies on.
     The owner confirmed that `ruff format` may change the layout of lines with type
     hints or parameters (line breaks, indentation, trailing commas), but never their
     content.

@@ -279,6 +279,7 @@ With the lock held, first handle open CodeRabbit comments on existing agent PRs 
    Title: `[<type>] <ITEM-ID>: <title>`. The body must contain: what was wrong, what
    changed, how it was tested (commands and results), the reviewer's verdict, and the
    upstream issue reference if there is one, in backticks (see "Don't ping upstream").
+   Then ask CodeRabbit for a review (see "CodeRabbit review comments").
 7. **If the item cannot be finished** (unclear, too big, tests can't pass, needs a
    decision): do not open a half-done code PR. Instead open a PR that only moves the
    item to *Parked* in `BACKLOG.md` with a short explanation of what blocked it and
@@ -289,13 +290,23 @@ prominently at the top of the PR body.
 
 ### CodeRabbit review comments
 
-[CodeRabbit](https://coderabbit.ai) (`coderabbitai`) automatically reviews every PR on
-this fork. An agent that opened or updated a PR **must read and handle CodeRabbit's
-comments**:
+[CodeRabbit](https://coderabbit.ai) (`coderabbitai`) reviews PRs on this fork, but
+**not automatically**: CodeRabbit skips automatic reviews of repositories with fewer
+than 10 stars. Ask for a review yourself:
+
+- **After opening a PR, and after each push of changes to it**, post the comment
+  `@coderabbitai review`:
+  `gh pr comment <n> --repo FrancescoPezzella/LibCST --body "@coderabbitai review"`.
+  Once per push is enough; do not repeat it while a review is still pending.
+- If CodeRabbit answers that a review limit was reached, do not ask again in the same
+  run. The next run asks again if the PR still has no review of its latest commit.
+
+An agent that opened or updated a PR **must read and handle CodeRabbit's comments**:
 
 - **When:** at the start of every run, before taking a new backlog item, go through
-  all open PRs on branches `agent/*`. In an interactive session, check again a few
-  minutes after pushing.
+  all open PRs on branches `agent/*`. If one has no CodeRabbit review of its latest
+  commit yet, ask for one as described above. In an interactive session, check again
+  a few minutes after asking.
 - **Where to read them:**
   - summary and general comments: `gh pr view <n> --repo FrancescoPezzella/LibCST --comments`
   - inline code comments: `gh api repos/FrancescoPezzella/LibCST/pulls/<n>/comments`
