@@ -179,12 +179,11 @@ says whether the lock is taken: the subject starts with `held` or `free`. Taking
 releasing are ordinary fast-forward pushes, so if two runs race, the second push is
 rejected.
 
-**Take the lock first**, before doing anything else:
-
-Run this as **one** block:
+**Take the lock first**, before doing anything else. Run this as **one** block:
 
 ```sh
-git fetch origin
+# fetch the lock branch explicitly: a single-branch clone would not fetch it
+git fetch origin "+refs/heads/locks/implementer:refs/remotes/origin/locks/implementer" 2>/dev/null
 cur=$(git rev-parse --verify --quiet origin/locks/implementer)   # empty if the branch does not exist yet
 state=free; [ -n "$cur" ] && state=$(git log -1 --format=%s "$cur" | cut -d' ' -f1)
 if [ "$state" != free ]; then
@@ -235,7 +234,7 @@ report it.
 example in the scheduled task's run list), free exactly the lock you inspected:
 
 ```sh
-git fetch origin
+git fetch origin "+refs/heads/locks/implementer:refs/remotes/origin/locks/implementer"
 old=$(git rev-parse --verify --quiet origin/locks/implementer)
 git log -1 --format='%cI %s' "$old"        # check: is this the stale "held" lock?
 free=$(git commit-tree "$(git hash-object -t tree /dev/null)" ${old:+-p "$old"} -m "free $(date -u +%Y-%m-%dT%H:%M:%SZ) (by owner)")
