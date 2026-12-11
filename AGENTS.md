@@ -198,8 +198,15 @@ lock and shell variables may not survive between commands.
 - If it is rejected, another run holds it. **Stop the run** and report "another run is
   active", with the lock's age
   (`git fetch origin && git log -1 --format=%cI origin/locks/implementer`). Never
-  delete a lock you did not create. If it is older than 12 hours, add to your report
-  that it may be stale and that the owner should check and remove it.
+  delete a lock you did not create. If it is older than 12 hours, it may be stale
+  (a crashed run), and every later run will stop too until the owner removes it.
+  **Notify the owner** so it is not missed:
+  - If issues are enabled on the fork
+    (`gh repo view FrancescoPezzella/LibCST --json hasIssuesEnabled`), open an issue
+    titled `Implementer blocked by a stale lock`, or comment on it if it is already
+    open. Include the lock's age and the owner's removal command below.
+  - Otherwise, post the same message as a comment on the most recently updated open
+    PR of the fork, if there is one.
 - **Always release the lock at the end**, also when the run fails or is parked. Only
   delete it if it is still your own commit:
   `git push --force-with-lease="refs/heads/locks/implementer:$(cat "$HOME/.implementer-lock")" origin :refs/heads/locks/implementer`.
