@@ -4,6 +4,7 @@
 # LICENSE file in the root directory of this source tree.
 
 from inspect import ismethod, signature
+from types import UnionType
 from typing import (
     Any,
     Callable,
@@ -44,14 +45,6 @@ from libcst.matchers._matcher_base import (
     replace,
 )
 from libcst.matchers._return_types import TYPED_FUNCTION_RETURN_MAPPING
-
-try:
-    # PEP 604 unions, in Python 3.10+
-    from types import UnionType
-except ImportError:
-    # We use this for isinstance; no annotation will be an instance of this
-    class UnionType:
-        pass
 
 
 CONCRETE_METHODS: Set[str] = {

@@ -3,11 +3,9 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-import sys
 from ast import literal_eval
 from textwrap import dedent
 from typing import List, Set
-from unittest import skipIf
 
 import libcst as cst
 import libcst.matchers as m
@@ -998,7 +996,6 @@ class MatchersVisitLeaveDecoratorsTest(UnitTest):
 
 
 class MatchersUnionDecoratorsTest(UnitTest):
-    @skipIf(bool(sys.version_info < (3, 10)), "new union syntax not available")
     def test_init_with_new_union_annotation(self) -> None:
         class TransformerWithUnionReturnAnnotation(m.MatcherDecoratableTransformer):
             @m.leave(m.ImportFrom(module=m.Name(value="typing")))

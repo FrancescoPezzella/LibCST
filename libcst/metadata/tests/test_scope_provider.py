@@ -4,7 +4,6 @@
 # LICENSE file in the root directory of this source tree.
 
 
-import sys
 from textwrap import dedent
 from typing import cast, Mapping, Sequence, Tuple
 from unittest import mock
@@ -1822,8 +1821,6 @@ class ScopeProviderTest(UnitTest):
                 )
 
     def test_walrus_accesses(self) -> None:
-        if sys.version_info < (3, 8):
-            self.skipTest("This python version doesn't support :=")
         m, scopes = get_scope_metadata_provider(
             """
             if x := y:
