@@ -29,7 +29,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
-          version: "0.11.17"
+          version: "0.13.14"
           python-version: ${{ matrix.python-version }}
       - uses: actions/checkout@v4
         with:
@@ -54,7 +54,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
-          version: "0.11.17"
+          version: "0.13.14"
           python-version: "3.10"
       - run: uv run poe lint
       - run: uv run poe fixtures
@@ -70,7 +70,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
-          version: "0.11.17"
+          version: "0.13.14"
           python-version: "3.10"
       - run: uv run poe typecheck
 
@@ -85,9 +85,16 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
-          version: "0.11.17"
+          version: "0.13.14"
           python-version: "3.10"
-      - uses: ts-graphviz/setup-graphviz@v2
+      - name: Install Graphviz
+        # The runner image ships a packages.microsoft.com apt source that can
+        # fail (HTTP 403) and make `apt-get update` exit non-zero. Graphviz
+        # comes from the Ubuntu archive, so continue past that error; the
+        # install step still fails if Graphviz itself cannot be installed.
+        run: |
+          sudo apt-get update || echo "::warning::apt-get update reported errors; continuing"
+          sudo apt-get install -y --no-install-recommends graphviz
       - run: uv run --group docs poe docs
       - name: Archive Docs
         uses: actions/upload-artifact@v4
@@ -140,4 +147,4 @@ jobs:
   build:
     # only trigger here for pull requests - regular pushes are handled in pypi_upload
     if: ${{ github.event_name == 'pull_request' }}
-    uses: Instagram/LibCST/.github/workflows/build.yml@main
+    uses: $/.github/workflows/build.yml
