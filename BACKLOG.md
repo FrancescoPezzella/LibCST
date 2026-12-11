@@ -54,6 +54,11 @@ Next free ID: **B-091**
     (`super(X, self)` → `super()`), which breaks in classes rebuilt by `@add_slots`
     (see B-009). Check with `ruff rule <code>` that no other selected rule touches
     annotations or signatures in the Ruff version used, and ignore it too if it does.
+    UP036 (outdated version blocks) stays selected, because it removes the old
+    version branches this item wants gone, but it would also remove the two typing
+    branches named above (`if sys.version_info < (3, 9):` in `_flatten_sentinel.py`
+    and `if sys.version_info >= (3, 10):` in `_dummy_pool.py`). Before the tool run,
+    add `# noqa: UP036` to those two `if` lines so they stay as they are.
     This includes removing `sys.version_info` branches and `try/except ImportError`
     fallbacks for versions below 3.10 that are not about typing or imports of typing
     names, for example the `< (3, 9)` check in
@@ -114,8 +119,8 @@ Next free ID: **B-091**
     → the newest version that works, as in B-001), `uv.lock` and `[tool.cibuildwheel]`.
   - The public API does not change. Full test suite, lint, codegen-clean and typecheck
     pass.
-- Notes: Confidence medium-high. Performance changes beyond the version bump are a
-  separate item (B-007).
+- Notes: Confidence medium-high. Other code changes beyond the version bump are separate
+  items (for example B-007).
 
 ### B-003 · Use Ruff instead of Flake8, Black and ufmt/usort
 - Type: fork
@@ -127,7 +132,8 @@ Next free ID: **B-091**
   `fixit==2.1.0` is also pinned but not used anywhere. Ruff replaces all of them, is
   much faster, and is the current standard.
 - Acceptance:
-  - `uv run poe format` runs `ruff format` and `ruff check --fix` (import sorting);
+  - `uv run poe format` runs `ruff check --select I --fix` (import sorting only) and
+    then `ruff format`;
     `uv run poe lint` runs `ruff check` and `ruff format --check` instead of `_flake8`
     and `_ufmt`. `_slotscheck` and `_check_copyright` stay: Ruff does not replace them.
   - `black`, `flake8`, `ufmt`, `usort` and `fixit` are removed from the dev
@@ -139,9 +145,11 @@ Next free ID: **B-091**
   - The owner's rule from B-001 applies here too: Ruff must never ask for, or make,
     changes to type hints or parameters. Put the same `UP` rules as in B-001 in
     `ignore` (with a comment that explains why), do not enable `FA`, and check that no
-    other enabled rule rewrites annotations, typing imports or signatures. The owner
-    confirmed that `ruff format` may change the layout of lines with type hints or
-    parameters (line breaks, indentation, trailing commas), but never their content.
+    other enabled rule rewrites annotations, typing imports or signatures. The
+    `# noqa: UP036` comments from B-001 on the typing branches must keep working.
+    The owner confirmed that `ruff format` may change the layout of lines with type
+    hints or parameters (line breaks, indentation, trailing commas), but never their
+    content.
   - **Owner's rule: keep LibCST's current formatting as close as possible.** Ruff must
     format like Black and usort do today, ideally identically, so that the switch
     changes as few lines as possible. Start from Ruff's Black-compatible defaults
@@ -437,7 +445,7 @@ Next free ID: **B-091**
   scope code turns that into the name `None`.
 - Acceptance: such calls (also on other literals: `b""`, `1 .real`, `[].append`) get
   no qualified name; `print(...)` still gets `builtins.print`. Tests in
-  `libcst/metadata/tests/test_qualified_name_provider.py`.
+  `libcst/metadata/tests/test_name_provider.py` (`QualifiedNameProviderTest`).
 - Notes: Confidence high.
 
 ### B-022 · QualifiedNameProvider gives `f()(x)` the qualified name of `f`
@@ -726,14 +734,14 @@ Next free ID: **B-091**
 
 ### B-045 · `RecursionError` on long implicit string concatenations
 - Type: upstream-fix
-- Upstream: Instagram/LibCST#409, Instagram/LibCST#1178, Instagram/LibCST#980
+- Upstream: Instagram/LibCST#409, Instagram/LibCST#1178
 - Depends on: B-003
 - Context: `x = (\n"a"\n"a"\n … )` with 400 parts parses, but visiting it with a
   `CSTTransformer` raises `RecursionError`; with 1500 parts `parse_module` plus
   `.code` raises `RecursionError` (parsing or code generation, not narrowed down), and
   with 3000 parts the process dies. `ConcatenatedString` is a
-  nested binary tree, so its depth grows with the number of parts. (`pydoc_data/topics.py`
-  from #980 now parses fine on 3.14.)
+  nested binary tree, so its depth grows with the number of parts. (The related
+  Instagram/LibCST#980, `pydoc_data/topics.py`, now parses fine; it is in B-088.)
 - Acceptance: 3000 parts parse, round-trip, visit with a transformer, and work with
   `MetadataWrapper` without raising the recursion limit globally. Options: visit and
   generate code for chains of `ConcatenatedString` iteratively, or flatten them.
@@ -743,12 +751,12 @@ Next free ID: **B-091**
 
 ### B-046 · Native parser stack overflow on a huge nested expression
 - Type: upstream-fix
-- Upstream: Instagram/LibCST#1000, Instagram/LibCST#619
+- Upstream: Instagram/LibCST#1000
 - Depends on: B-003
 - Context: A real file from PyPI with a gigantic expression (attached to #1000:
   https://github.com/Instagram/LibCST/files/12445264/huge.txt) overflows the native
   parser's stack and kills the process; CPython also refuses it with a
-  `RecursionError`. The example from #619 now parses fine.
+  `RecursionError`. The related Instagram/LibCST#619 now parses fine (B-088).
 - Acceptance: parsing that file raises a Python exception (`ParserSyntaxError` or
   `RecursionError`) instead of crashing the process; normal code is not slowed down
   measurably. Test with a generated input of the same shape, not the downloaded file.
@@ -770,29 +778,39 @@ Next free ID: **B-091**
 
 ## Proposed
 
-### B-007 · Use `slots=True` on the node dataclasses, if a benchmark shows it helps
+### B-007 · Replace libcst's own `@add_slots` with `dataclass(slots=True)`
 - Type: fork
 - Upstream: none
 - Depends on: B-002
-- Context: The CST nodes are frozen dataclasses (about 400
-  `@dataclass(frozen=True, …)` in `libcst/`). Since Python 3.10, `slots=True` gives
-  them `__slots__`: less memory per node and faster attribute access. libcst creates
-  many nodes for large files, so this may speed up parsing and codemods noticeably.
-  It is not free: slotted classes have no `__dict__`, `slots=True` creates a new class
-  (which matters for `super()` without arguments and for subclasses), and users may
-  subclass nodes.
+- Context: The CST node classes already have `__slots__`: 203 classes, mostly in
+  `libcst/_nodes/` and a few in other modules such as `_position.py`, use
+  `@add_slots` from `libcst/_add_slots.py`, a copy of an old backport of the
+  dataclasses module. Since Python 3.10 the standard library does the same with
+  `@dataclass(slots=True)`.
+  Switching removes that copied code, including its pickling workaround for frozen
+  slotted dataclasses, and may fix the zero-argument `super()` problem behind B-009,
+  if the CPython versions the fork supports update the `__class__` cell for
+  `slots=True` (check this; do not assume it). Memory use and attribute access should
+  not change, because the nodes already have slots. The generated matcher classes in
+  `libcst/matchers/__init__.py` (174 frozen dataclasses) have no slots; adding them
+  there would be a codegen change and may save memory when many matchers exist.
 - Acceptance:
+  - `@add_slots` is replaced by `slots=True` on every class that uses it, and
+    `libcst/_add_slots.py` is removed (keep a re-export only if something outside
+    `libcst/` imports it). Nothing else in the classes changes: no field, annotation or
+    signature.
+  - Behaviour stays the same: pickling, `deepcopy`, `deep_equals`, `with_changes`,
+    subclassing a node, the full test suite, `poe lint` (including `slotscheck`),
+    codegen-clean and typecheck pass.
   - A reproducible benchmark (a script under `scripts/`, not part of the test suite)
-    that parses, visits and transforms a few large real-world files, run before and
-    after, with the numbers (time and peak memory) in the PR body.
-  - Only if it is clearly faster or smaller (for example ≥ 10% on one of the two): add
-    `slots=True` to the node dataclasses. The full test suite, `poe lint` (including
-    `slotscheck`), codegen-clean and typecheck pass, and pickling, `deep_equals`,
-    `with_changes` and `deepcopy` of nodes keep working.
-  - If the gain is small, or it breaks the public API (for example subclassing a node
-    without slots), park the item with the numbers.
-- Notes: Confidence low to medium. Proposed by Claude when the owner asked for changes
-  that make the code faster; the owner decides whether it goes to *Ready*.
+    that parses, visits and transforms a few large files, run before and after, with
+    time and peak memory in the PR body. It must not be measurably slower.
+  - Matchers: only add slots there if the benchmark shows a clear gain, and say so in
+    the PR.
+- Notes: Confidence medium. Proposed by Claude when the owner asked for changes that
+  make the code faster; a speed gain is not expected, the gain is less custom code.
+  The owner decides whether it goes to *Ready*. If pyre does not understand
+  `slots=True`, park the item with the errors.
 
 <!-- Feature requests and other changes from upstream issues, added 2026-12-11. Each
      needs the owner's decision; most also need a design decision before an agent can
@@ -1132,11 +1150,11 @@ Next free ID: **B-091**
 ### B-088 · Upstream issues that no longer reproduce, or are not bugs
 - Type: none (no code change)
 - Upstream: Instagram/LibCST#219, Instagram/LibCST#439, Instagram/LibCST#446,
-  Instagram/LibCST#498, Instagram/LibCST#530, Instagram/LibCST#619,
-  Instagram/LibCST#727, Instagram/LibCST#901, Instagram/LibCST#924,
-  Instagram/LibCST#980, Instagram/LibCST#1118, Instagram/LibCST#1183,
-  Instagram/LibCST#1216, Instagram/LibCST#1271, Instagram/LibCST#1443,
-  Instagram/LibCST#449, Instagram/LibCST#1446
+  Instagram/LibCST#449, Instagram/LibCST#498, Instagram/LibCST#530,
+  Instagram/LibCST#619, Instagram/LibCST#727, Instagram/LibCST#901,
+  Instagram/LibCST#924, Instagram/LibCST#980, Instagram/LibCST#1118,
+  Instagram/LibCST#1183, Instagram/LibCST#1216, Instagram/LibCST#1271,
+  Instagram/LibCST#1443, Instagram/LibCST#1446
 - Context: Checked on libcst 1.9.0 with CPython 3.14 on 2026-12-11:
   - Documentation already fixed on main: #449 (`docs/source/metadata.rst` now uses
     `libcst.metadata.PositionProvider`) and #1446 (the front page, included from
