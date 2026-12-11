@@ -15,7 +15,7 @@ grammar or node types.
 | `libcst/src/py.rs` | PyO3 bindings exposed as `libcst.native` |
 | `libcst/tests/fixtures/` | Round-trip fixtures (parsed and printed back byte-for-byte) |
 | `libcst/tests/parser_roundtrip.rs` | Runs the fixtures |
-| `libcst_derive/` | Proc macros (`cst_node`, `Inflate`, `IntoPy`, …) |
+| `libcst_derive/` | Proc macros: the `#[cst_node]` attribute and the derives `Inflate`, `TryIntoPy`, `Codegen`, `ParenthesizedNode`, `ParenthesizedDeflatedNode` |
 
 ## Commands (run from the repo root)
 
@@ -36,11 +36,15 @@ rebuilds the extension by itself.
 - Whitespace belongs to exactly one node. `Inflate` must assign all whitespace. The
   top-most node owns it; between siblings the left one owns it, except trailing commas
   and closing parentheses (see `inflate_element`).
-- Fields on `Foo` must match the Python node class in `libcst/_nodes/`. If you change
-  one, change the other and regenerate the code (root `AGENTS.md`, Codegen).
+- Fields on `Foo` must match the Python node class in `libcst/_nodes/`, except fields
+  marked `#[skip_py]`. If you change one, change the other and regenerate the code
+  (root `AGENTS.md`, Codegen).
 - New syntax: add a round-trip fixture in `libcst/tests/fixtures/` in addition to the
   Python tests.
 - No `unsafe`, no new crate dependencies, and no PyO3 version bumps unless the backlog
   item asks for them.
-- `cargo clippy` must be clean. Do not silence lints with `#[allow]` without a comment
-  explaining why.
+- `cargo clippy` already reports many warnings in existing code (newer Rust toolchains
+  add lints; CI does not fail on warnings). **Do not add new warnings** in the code you
+  change. Compare clippy's output before and after your change. Do not fix existing
+  warnings in unrelated code unless the backlog item asks for it. Do not silence lints
+  with `#[allow]` without a comment explaining why.
