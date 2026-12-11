@@ -16,7 +16,6 @@ jobs:
       matrix:
         os: [macos-latest, ubuntu-latest, windows-latest]
         python-version:
-          - "3.9"
           - "3.10"
           - "3.11"
           - "3.12"
@@ -55,7 +54,7 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.14"
-          python-version: "3.10"
+          python-version: "3.15"
       - run: uv run poe lint
       - run: uv run poe fixtures
 
@@ -71,7 +70,7 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.14"
-          python-version: "3.10"
+          python-version: "3.15"
       - run: uv run poe typecheck
 
   # Build the docs
@@ -86,7 +85,7 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.14"
-          python-version: "3.10"
+          python-version: "3.14"
       - name: Install Graphviz
         # The runner image ships a packages.microsoft.com apt source that can
         # fail (HTTP 403) and make `apt-get update` exit non-zero. Graphviz
