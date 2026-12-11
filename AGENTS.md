@@ -116,9 +116,11 @@ uv sync --locked --dev            # create venv and build the native extension
 ## Fork-specific rules
 
 - **Two kinds of change.** Every backlog item has a type:
-  - `upstream-fix`: a fix that could be sent upstream later. Keep the diff minimal
-    and in upstream style, and do not mix in fork-only changes, so the commit can be
-    cherry-picked onto upstream `main`.
+  - `upstream-fix`: a fix that could be sent upstream later. Keep the diff minimal and
+    limited to the fix, and do not mix in fork-only behaviour. Follow the fork's own
+    code style and lint rules (not upstream's older style). Once the fork has moved to
+    newer Python syntax and Ruff (B-001 to B-003), cherry-picking onto upstream `main`
+    needs a reformat.
   - `fork`: a change only for this fork. May diverge from upstream.
 - **Upstream remote.** To compare with or pull from the original project:
   `git remote add upstream https://github.com/Instagram/LibCST.git && git fetch upstream`

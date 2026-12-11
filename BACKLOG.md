@@ -15,7 +15,7 @@ Only the owner moves items into *Ready* or *Rejected*.
 ```
 ### B-001 · <short title>
 - Type: upstream-fix | fork
-- Upstream: Instagram/LibCST#1234 (or "none")
+- Upstream: Instagram/LibCST#1234
 - Depends on: B-000, … (optional: items that must be under *Done* on `main` first)
 - Context: what is wrong or wanted, with a minimal reproduction if possible.
 - Acceptance: testable criteria, e.g. "parse_module(<code>) round-trips; new test in X".
@@ -694,8 +694,9 @@ Next free ID: **B-091**
 - Upstream: Instagram/LibCST#409, Instagram/LibCST#1178, Instagram/LibCST#980
 - Depends on: B-003
 - Context: `x = (\n"a"\n"a"\n … )` with 400 parts parses, but visiting it with a
-  `CSTTransformer` raises `RecursionError`; with 1500 parts parsing itself raises
-  `RecursionError`, and with 3000 parts the process dies. `ConcatenatedString` is a
+  `CSTTransformer` raises `RecursionError`; with 1500 parts `parse_module` plus
+  `.code` raises `RecursionError` (parsing or code generation, not narrowed down), and
+  with 3000 parts the process dies. `ConcatenatedString` is a
   nested binary tree, so its depth grows with the number of parts. (`pydoc_data/topics.py`
   from #980 now parses fine on 3.14.)
 - Acceptance: 3000 parts parse, round-trip, visit with a transformer, and work with
@@ -1095,16 +1096,20 @@ Next free ID: **B-091**
 
 ### B-088 · Upstream issues that no longer reproduce, or are not bugs
 - Type: none (no code change)
-- Upstream: Instagram/LibCST#219, #439, #446, #498, #530, #619, #727, #901, #924, #980,
-  #1118, #1183, #1216, #1271, #1443
+- Upstream: Instagram/LibCST#219, Instagram/LibCST#439, Instagram/LibCST#446,
+  Instagram/LibCST#498, Instagram/LibCST#530, Instagram/LibCST#619,
+  Instagram/LibCST#727, Instagram/LibCST#901, Instagram/LibCST#924,
+  Instagram/LibCST#980, Instagram/LibCST#1118, Instagram/LibCST#1183,
+  Instagram/LibCST#1216, Instagram/LibCST#1271, Instagram/LibCST#1443
 - Context: Checked on libcst 1.9.0 with CPython 3.14 on 2026-12-11:
   - Parse and round-trip fine now: #439 (`with f()as g:`), #446 (`\x0c` indent), #530
     (`from math import (nan\n as NaN)`), #619 (long `+` chain), #901 (`\r` line endings),
     #1216 (parenthesized `case`), #1271 (spaces around `/` and `*` parameters
     round-trip), #1443 (`except A, B, C:`), #980 (`pydoc_data/topics.py`).
   - #924: `RemoveImportsVisitor` no longer crashes on `Literal["r+"]`.
-  - #727: the codemod CLI now passes a copy of the original `scratch`
-    (`libcst/codemod/_cli.py`), so it is no longer emptied.
+  - #727: likely fixed. The codemod CLI now passes a copy of the original `scratch`
+    (`libcst/codemod/_cli.py`) instead of an empty dict; not verified by running
+    `EnsureImportPresentCommand --module x`.
   - #1183: a commenter reports it was fixed on main.
   - #498: not a bug. Names bound in a class body are not visible inside a comprehension
     in that class, so `random` in `[random.lol for _ in ()]` does not refer to the class
@@ -1118,7 +1123,8 @@ Next free ID: **B-091**
 
 ### B-089 · Questions and support requests
 - Type: none (no code change)
-- Upstream: Instagram/LibCST#427, #776, #944, #1009, #1201, #1286
+- Upstream: Instagram/LibCST#427, Instagram/LibCST#776, Instagram/LibCST#944,
+  Instagram/LibCST#1009, Instagram/LibCST#1201, Instagram/LibCST#1286
 - Context: How-to questions (#427 extracting properties into a superclass, #1009 calling
   `visit_<Node>_<attr>`, #1201 adding a statement to a class, #1286 `elif` handling),
   #944 (silencing "Failed to determine module name": set `repo_root` correctly), and
@@ -1129,14 +1135,17 @@ Next free ID: **B-091**
 
 ### B-090 · Packaging and distribution reports
 - Type: none (no code change)
-- Upstream: Instagram/LibCST#331, #347, #768, #818, #821, #1175, #1176, #1248, #1249
+- Upstream: Instagram/LibCST#331, Instagram/LibCST#347, Instagram/LibCST#768,
+  Instagram/LibCST#818, Instagram/LibCST#821, Instagram/LibCST#1175,
+  Instagram/LibCST#1176, Instagram/LibCST#1248, Instagram/LibCST#1249
 - Context: Reports from Linux distribution packagers and wheel users: tests failing when
   run from an installed package or sdist without test data (#331, #347, #818, #1176),
   docs build warnings in a downstream build (#821), `libcst.tests.pyre` missing from
   the package list (#1175), an offline build without the Rust crates (#1248), the crate
   missing test fixtures (#1249), and no Python 3.7 arm64 wheels (#768, obsolete).
-- Acceptance: none for this fork, which does not publish packages. Suggest *Rejected*;
-  #1175 and #1249 are small packaging fixes if the owner ever publishes.
+- Acceptance: none, as long as the fork does not publish its own packages (the repo
+  still contains upstream's `pypi_upload.yml`). Suggest *Rejected*; #1175 and #1249 are
+  small packaging fixes if the owner starts publishing.
 
 ## Done
 
