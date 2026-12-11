@@ -230,7 +230,10 @@ With the lock held, first handle open CodeRabbit comments on existing agent PRs 
 
 1. Read `BACKLOG.md`. Take the **first** item under *Ready* that has no branch yet:
    check with `git ls-remote --heads origin 'agent/*'`. A branch named
-   `agent/<ITEM-ID>-…` means the item is already being worked on; skip it.
+   `agent/<ITEM-ID>-…` means the item is already being worked on; skip it. Also skip
+   an item with a `Depends on:` line unless every item it names is under *Done* in
+   `BACKLOG.md` on `origin/main` (that is, its PR has been merged). If no item is
+   left, stop and report that nothing is ready.
 2. **Claim the item right away.** Create branch `agent/<ITEM-ID>-<short-slug>` from
    the latest `origin/main` and push it immediately, before doing any work
    (`git push -u origin HEAD`). This makes the claim visible to later runs. If a later
