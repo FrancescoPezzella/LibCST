@@ -697,55 +697,6 @@ Next free ID: **B-091**
   an inaccessible name; do not add Twisted as a dependency.
 - Notes: Confidence medium-high. Upstream PR Instagram/LibCST#1460 (other author, open).
 
-### B-039 · `deep_replace` type annotations are too narrow
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#906, Instagram/LibCST#965
-- Depends on: B-003
-- Context: `node.deep_replace(arg, new_arg)` on a `Call` is a type error ("expected
-  Call"), and passing `RemovalSentinel.REMOVE` or a `FlattenSentinel` is rejected,
-  although the transformer behind it accepts them.
-- Acceptance: the second argument accepts any `CSTNode`, `RemovalSentinel` or
-  `FlattenSentinel`, with a return type that is still as precise as possible. A pyre
-  typecheck test (or a small file checked by `poe typecheck`) covers both cases.
-- Notes: Confidence medium.
-
-### B-040 · `CSTTransformer.on_leave` return annotation is too strict
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#441
-- Depends on: B-039
-- Context: `on_leave` in `libcst/_visitors.py` is annotated to return the same type as
-  `original_node`, but a transformer may return a different node type (for example a
-  `Name` for a `Float`).
-- Acceptance: the annotation allows any `CSTNode`, `RemovalSentinel` or
-  `FlattenSentinel`; pyre still passes on the whole code base. Test as in B-039.
-- Notes: Confidence medium. Depends on B-039 (related annotations in `_nodes/base.py`).
-
-### B-041 · `get_metadata` returns `X | type[_UNDEFINED_DEFAULT]` for pyright
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#1107
-- Depends on: B-003
-- Context: pyright infers `CodeRange | type[_UNDEFINED_DEFAULT]` for
-  `self.get_metadata(PositionProvider, node)`; mypy infers `CodeRange`. Users need
-  casts or ignores.
-- Acceptance: `get_metadata` (on `MetadataDependent` and wherever it is defined) gets
-  `@overload`s: without a default it returns the provider's type, with a default it
-  returns the union of both. pyre passes; if pyright can be run via `uvx`, check the
-  issue's example with it and mention the result in the PR.
-- Notes: Confidence medium.
-
-### B-043 · `AsName.name` type annotation is too narrow
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#503
-- Depends on: B-003
-- Context: In `with x as a[1]:` the `AsName.name` is a `Subscript`, but it is annotated
-  as `Name | List | Tuple`. In `with` items any assignment target is allowed; in
-  imports and `except` only a `Name`.
-- Acceptance: the annotation accepts every target the parser produces
-  (`BaseAssignTargetExpression`), without breaking the public API; codegen regenerated.
-  Splitting `AsName` into separate classes is out of scope (that needs a design
-  decision).
-- Notes: Confidence medium. Upstream PR Instagram/LibCST#1494 (other author, open).
-
 ### B-044 · Wrong type hint for `self.stack` in the tutorial
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#1285
@@ -852,6 +803,63 @@ Next free ID: **B-091**
 - Notes: Confidence medium-low. Low priority: libcst accepting a little invalid code
   does not break round-tripping. Moved out of *Ready* during review, because the
   reported bug no longer exists; the owner may also move it to *Rejected*.
+
+### B-039 · `deep_replace` type annotations are too narrow
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#906, Instagram/LibCST#965
+- Depends on: B-003
+- Context: `node.deep_replace(arg, new_arg)` on a `Call` is a type error ("expected
+  Call"), and passing `RemovalSentinel.REMOVE` or a `FlattenSentinel` is rejected,
+  although the transformer behind it accepts them.
+- Acceptance: the second argument accepts any `CSTNode`, `RemovalSentinel` or
+  `FlattenSentinel`, with a return type that is still as precise as possible. A pyre
+  typecheck test (or a small file checked by `poe typecheck`) covers both cases.
+- Notes: Confidence medium.
+  Moved to *Proposed* by the owner: the fix changes libcst's own type hints, which
+  the owner does not want for now.
+
+### B-040 · `CSTTransformer.on_leave` return annotation is too strict
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#441
+- Depends on: B-039
+- Context: `on_leave` in `libcst/_visitors.py` is annotated to return the same type as
+  `original_node`, but a transformer may return a different node type (for example a
+  `Name` for a `Float`).
+- Acceptance: the annotation allows any `CSTNode`, `RemovalSentinel` or
+  `FlattenSentinel`; pyre still passes on the whole code base. Test as in B-039.
+- Notes: Confidence medium. Depends on B-039 (related annotations in `_nodes/base.py`).
+  Moved to *Proposed* by the owner: the fix changes libcst's own type hints, which
+  the owner does not want for now.
+
+### B-041 · `get_metadata` returns `X | type[_UNDEFINED_DEFAULT]` for pyright
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#1107
+- Depends on: B-003
+- Context: pyright infers `CodeRange | type[_UNDEFINED_DEFAULT]` for
+  `self.get_metadata(PositionProvider, node)`; mypy infers `CodeRange`. Users need
+  casts or ignores.
+- Acceptance: `get_metadata` (on `MetadataDependent` and wherever it is defined) gets
+  `@overload`s: without a default it returns the provider's type, with a default it
+  returns the union of both. pyre passes; if pyright can be run via `uvx`, check the
+  issue's example with it and mention the result in the PR.
+- Notes: Confidence medium.
+  Moved to *Proposed* by the owner: the fix changes libcst's own type hints, which
+  the owner does not want for now.
+
+### B-043 · `AsName.name` type annotation is too narrow
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#503
+- Depends on: B-003
+- Context: In `with x as a[1]:` the `AsName.name` is a `Subscript`, but it is annotated
+  as `Name | List | Tuple`. In `with` items any assignment target is allowed; in
+  imports and `except` only a `Name`.
+- Acceptance: the annotation accepts every target the parser produces
+  (`BaseAssignTargetExpression`), without breaking the public API; codegen regenerated.
+  Splitting `AsName` into separate classes is out of scope (that needs a design
+  decision).
+- Notes: Confidence medium. Upstream PR Instagram/LibCST#1494 (other author, open).
+  Moved to *Proposed* by the owner: the fix changes libcst's own type hints, which
+  the owner does not want for now.
 
 <!-- Feature requests and other changes from upstream issues, added 2026-12-11. Each
      needs the owner's decision; most also need a design decision before an agent can
