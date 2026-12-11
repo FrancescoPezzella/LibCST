@@ -13,6 +13,19 @@ Only the owner moves items into *Ready* or *Rejected*.
 ## Item format
 
 ```
+### B-001 · <short title>
+- Type: upstream-fix | fork
+- Upstream: Instagram/LibCST#1234
+- Depends on: B-000, … (optional: items that must be under *Done* on `main` first)
+- Context: what is wrong or wanted, with a minimal reproduction if possible.
+- Acceptance: testable criteria, e.g. "parse_module(<code>) round-trips; new test in X".
+- Notes: optional (confidence, hints, constraints).
+```
+
+Next free ID: **B-091**
+
+## Ready
+
 ### B-002 · Drop Python 3.10 and modernize the code to 3.11
 - Type: fork
 - Upstream: Instagram/LibCST#1484
@@ -1134,19 +1147,6 @@ Only the owner moves items into *Ready* or *Rejected*.
 
 ## Done
 
-### B-001 · <short title>
-- Type: upstream-fix | fork
-- Upstream: Instagram/LibCST#1234
-- Depends on: B-000, … (optional: items that must be under *Done* on `main` first)
-- Context: what is wrong or wanted, with a minimal reproduction if possible.
-- Acceptance: testable criteria, e.g. "parse_module(<code>) round-trips; new test in X".
-- Notes: optional (confidence, hints, constraints).
-```
-
-Next free ID: **B-091**
-
-## Ready
-
 ### B-001 · Drop Python 3.9 and modernize the code to 3.10
 - Type: fork
 - Upstream: Instagram/LibCST#1484
@@ -1213,7 +1213,6 @@ Next free ID: **B-091**
   changes (config, CI), so the review can focus on the latter. No behaviour changes:
   no rewrites to `match` statements or other non-mechanical refactors.
 - Branch: agent/B-001-drop-py39
-
 
 ## Parked
 
