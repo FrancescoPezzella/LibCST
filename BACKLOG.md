@@ -142,6 +142,20 @@ Next free ID: **B-091**
     other enabled rule rewrites annotations, typing imports or signatures. The owner
     confirmed that `ruff format` may change the layout of lines with type hints or
     parameters (line breaks, indentation, trailing commas), but never their content.
+  - **Owner's rule: keep LibCST's current formatting as close as possible.** Ruff must
+    format like Black and usort do today, ideally identically, so that the switch
+    changes as few lines as possible. Start from Ruff's Black-compatible defaults
+    (line length 88, double quotes, magic trailing comma respected, no `preview`, no
+    `docstring-code-format`), `extend-exclude` for `native/` and `stubs/` (as in
+    `[tool.ufmt]`), and import sorting configured like usort (`known-first-party =
+    ["libcst"]`, `case-sensitive = false`, `order-by-type = false`,
+    `force-sort-within-sections = true`; usort sorts `import x` and `from x import y`
+    together, case-insensitively). Then:
+    - run the new `poe format` on the code as it is after B-002 and count the changed
+      lines; tune the configuration until that number is as small as Ruff allows;
+    - list every remaining kind of difference in the PR body, with one example each
+      and why no Ruff setting avoids it;
+    - never pick a Ruff option that makes the output differ more from Black.
   - Codegen formats its output with Ruff instead of ufmt (see
     `libcst/codegen/generate.py`), and `test_codegen_clean` passes.
   - Black is also used outside linting: it is the default codemod formatter written by
@@ -157,10 +171,10 @@ Next free ID: **B-091**
   - Put the bulk reformat in its own commit, separate from the config change, and add
     that commit's SHA to `.git-blame-ignore-revs` (create it if needed).
   - Full test suite, lint, codegen-clean and typecheck pass.
-- Notes: Confidence low to medium, because of the size of the reformat diff. If it is
-  too big for one run, park it with a proposal to split it into "lint" and "format".
-  After this item, fork commits are formatted by Ruff, so `upstream-fix` commits will no
-  longer cherry-pick cleanly onto upstream without a reformat.
+- Notes: Confidence medium. With a Black-compatible configuration the reformat diff
+  should be small; if it is still too big for one run, park it with a proposal to split
+  it into "lint" and "format". Because Ruff formats (almost) like Black, `upstream-fix`
+  commits should still cherry-pick onto upstream with little or no reformatting.
 
 ### B-004 · Implicit concatenation of t-strings raises CSTLogicError
 - Type: upstream-fix
@@ -578,7 +592,8 @@ Next free ID: **B-091**
 - Depends on: B-003
 - Context: The test feeds deliberately invalid code to Black and checks Black's exact
   error message. Black 24.10 changed the message, and Black 25.9 no longer fails on the
-  input at all.
+  input at all. With the currently pinned `black==25.1.0` it passes, so this only breaks
+  when Black is updated.
 - Acceptance: the test checks that the formatter error is reported, without depending on
   Black's wording or version (for example a fake formatter command that always fails).
   It passes with the Black version pinned after B-003.
@@ -697,21 +712,17 @@ Next free ID: **B-091**
   decision).
 - Notes: Confidence medium. Upstream PR Instagram/LibCST#1494 (other author, open).
 
-### B-044 · Documentation errors
+### B-044 · Wrong type hint for `self.stack` in the tutorial
 - Type: upstream-fix
-- Upstream: Instagram/LibCST#449, Instagram/LibCST#1285, Instagram/LibCST#1446
+- Upstream: Instagram/LibCST#1285
 - Depends on: B-003
-- Context:
-  - `docs/source/metadata.rst` uses `libcst.PositionProvider`, which is now
-    `libcst.metadata.PositionProvider` (#449).
-  - `docs/source/tutorial.ipynb` annotates `self.stack` as `List[Tuple[str, ...]]` in
-    `TypingCollector` and `TypingTransformer`; it holds `str` (#1285).
-  - The front page says libcst parses "Python 3.0 -> 3.13"; it supports 3.14 and 3.15
-    (#1446).
-- Acceptance: all three fixed; `uv run --group docs poe docs` builds without new
-  warnings. Grep the docs for other `libcst.<Provider>` uses and version ranges.
-- Notes: Confidence high. Upstream PRs Instagram/LibCST#1500 (adds doctests, bigger) and
-  Instagram/LibCST#1503 (other authors, open).
+- Context: `docs/source/tutorial.ipynb` annotates `self.stack` as
+  `List[Tuple[str, ...]]` in `TypingCollector` and `TypingTransformer`, but it only
+  ever holds `str` (`self.stack.append(node.name.value)`).
+- Acceptance: both annotations are `List[str]`; `uv run --group docs poe docs` builds
+  without new warnings. This changes example code in the docs, not libcst's own type
+  hints.
+- Notes: Confidence high. Upstream PR Instagram/LibCST#1503 (other author, open).
 
 ### B-045 · `RecursionError` on long implicit string concatenations
 - Type: upstream-fix
@@ -1124,8 +1135,12 @@ Next free ID: **B-091**
   Instagram/LibCST#498, Instagram/LibCST#530, Instagram/LibCST#619,
   Instagram/LibCST#727, Instagram/LibCST#901, Instagram/LibCST#924,
   Instagram/LibCST#980, Instagram/LibCST#1118, Instagram/LibCST#1183,
-  Instagram/LibCST#1216, Instagram/LibCST#1271, Instagram/LibCST#1443
+  Instagram/LibCST#1216, Instagram/LibCST#1271, Instagram/LibCST#1443,
+  Instagram/LibCST#449, Instagram/LibCST#1446
 - Context: Checked on libcst 1.9.0 with CPython 3.14 on 2026-12-11:
+  - Documentation already fixed on main: #449 (`docs/source/metadata.rst` now uses
+    `libcst.metadata.PositionProvider`) and #1446 (the front page, included from
+    `README.rst`, now says "Python 3.0 -> 3.15").
   - Parse and round-trip fine now: #439 (`with f()as g:`), #446 (`\x0c` indent), #530
     (`from math import (nan\n as NaN)`), #619 (long `+` chain), #901 (`\r` line endings),
     #1216 (parenthesized `case`), #1271 (spaces around `/` and `*` parameters
