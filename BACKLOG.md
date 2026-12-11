@@ -13,85 +13,6 @@ Only the owner moves items into *Ready* or *Rejected*.
 ## Item format
 
 ```
-### B-001 · <short title>
-- Type: upstream-fix | fork
-- Upstream: Instagram/LibCST#1234
-- Depends on: B-000, … (optional: items that must be under *Done* on `main` first)
-- Context: what is wrong or wanted, with a minimal reproduction if possible.
-- Acceptance: testable criteria, e.g. "parse_module(<code>) round-trips; new test in X".
-- Notes: optional (confidence, hints, constraints).
-```
-
-Next free ID: **B-091**
-
-## Ready
-
-### B-001 · Drop Python 3.9 and modernize the code to 3.10
-- Type: fork
-- Upstream: Instagram/LibCST#1484
-- Context: The package still supports Python 3.9 (`requires-python = ">=3.9"`), which
-  has been end-of-life since October 2025. Dropping it lets the code use 3.10 syntax and
-  removes compatibility code. This is the first of two steps: B-002 drops 3.10.
-- Acceptance:
-  - The package requires Python 3.10 or newer **at runtime**. Parsing code written for
-    older Python versions (the `python_version` parser config, the grammar for 3.0–3.9)
-    must keep working: this item is only about the interpreter libcst runs on.
-  - **Owner's rule: no changes to type hints or parameters.** Every annotation stays
-    exactly as it is (`Optional[X]`, `Union[X, Y]`, `List[...]`, `Dict[...]`, quoted
-    annotations, `TypeVar`s, …), every import from `typing`/`typing_extensions` stays,
-    and so does every version branch or fallback that chooses where a typing name is
-    imported from, including `typing` vs `collections.abc` (for example the
-    `ParamSpec` import in `libcst/codemod/_dummy_pool.py` and the
-    `Iterable`/`Sequence` import in `libcst/_flatten_sentinel.py`). No
-    function or method signature changes: parameter names, order, defaults, `*`/`/`
-    markers and annotations stay as they are. If a change touches a type hint or a
-    parameter, leave the old version.
-  - Within that rule, modernize the other Python code in `libcst/` and `scripts/` to
-    3.10, mechanically, with a tool run through `uvx`. Do not add the tool to the dev
-    dependencies; that is B-003. For example:
-    `uvx ruff check --select UP --ignore UP006,UP007,UP008,UP013,UP014,UP035,UP037,UP040,UP045,UP046,UP047,UP049 --target-version py310 --fix libcst scripts`.
-    The ignored rules rewrite annotations or typing imports, except UP008
-    (`super(X, self)` → `super()`), which breaks in classes rebuilt by `@add_slots`
-    (see B-009). Check with `ruff rule <code>` that no other selected rule touches
-    annotations or signatures in the Ruff version used, and ignore it too if it does.
-    UP036 (outdated version blocks) stays selected, because it removes the old
-    version branches this item wants gone, but it would also remove the two typing
-    branches named above (`if sys.version_info < (3, 9):` in `_flatten_sentinel.py`
-    and `if sys.version_info >= (3, 10):` in `_dummy_pool.py`). Before the tool run,
-    add `# noqa: UP036` to those two `if` lines so they stay as they are.
-    This includes removing `sys.version_info` branches and `try/except ImportError`
-    fallbacks for versions below 3.10 that are not about typing or imports of typing
-    names, for example the `< (3, 9)` check in
-    `ConvertTypeComments.__init__` (`libcst/codemod/commands/convert_type_comments.py`)
-    and `skipIf` conditions for old versions in the tests. Removing such a skip only
-    drops a condition that can no longer be true; it does not weaken the test. Leave
-    the legacy parso tokenizer's `version_info` checks alone: they describe the code
-    being parsed, not the interpreter.
-  - The diff contains no changed annotation, `typing` import or `def`/`lambda`
-    signature. Say in the PR how you checked this (for example by reviewing every
-    changed line that contains `:`, `->` or `def`); the reviewer checks it too.
-  - Generated files (`libcst/matchers/__init__.py`, `libcst/_typed_visitor.py`,
-    `libcst/matchers/_return_types.py`) do not change; `test_codegen_clean` passes.
-  - The public API does not change.
-  - This item explicitly allows changing:
-    - `pyproject.toml`: `requires-python`, the 3.9 classifier,
-      `[tool.black] target-version` (→ `py310`). Leave the
-      `typing-extensions; python_version < '3.10'` dependency alone: it belongs to the
-      typing fallback that stays;
-    - `.github/workflows/ci.yml`: remove `"3.9"` from the test matrix, and move the
-      single-version jobs (`lint`, `typecheck`, `docs`, which pin `"3.10"`) to the newest
-      Python version their tools work on: try `"3.15"`, fall back to `"3.14"`, and
-      say in the PR which one each job got and why;
-    - `uv.lock`, regenerated with `uv lock` after the `pyproject.toml` change;
-    - `AGENTS.md`: the line saying CI builds the docs with Python 3.10.
-  - Check the `skip` list in `[tool.cibuildwheel]`: cibuildwheel takes the versions to
-    build from `requires-python`, so `cp39` entries there become obsolete.
-  - Full test suite, lint, codegen-clean and typecheck (pyre, Linux) pass.
-- Notes: Confidence medium-high: the code diff is small once type hints are excluded.
-  Put the tool's automatic rewrite in its own commit, separate from the hand-written
-  changes (config, CI), so the review can focus on the latter. No behaviour changes:
-  no rewrites to `match` statements or other non-mechanical refactors.
-
 ### B-002 · Drop Python 3.10 and modernize the code to 3.11
 - Type: fork
 - Upstream: Instagram/LibCST#1484
@@ -1213,7 +1134,86 @@ Next free ID: **B-091**
 
 ## Done
 
-_(empty)_
+### B-001 · <short title>
+- Type: upstream-fix | fork
+- Upstream: Instagram/LibCST#1234
+- Depends on: B-000, … (optional: items that must be under *Done* on `main` first)
+- Context: what is wrong or wanted, with a minimal reproduction if possible.
+- Acceptance: testable criteria, e.g. "parse_module(<code>) round-trips; new test in X".
+- Notes: optional (confidence, hints, constraints).
+```
+
+Next free ID: **B-091**
+
+## Ready
+
+### B-001 · Drop Python 3.9 and modernize the code to 3.10
+- Type: fork
+- Upstream: Instagram/LibCST#1484
+- Context: The package still supports Python 3.9 (`requires-python = ">=3.9"`), which
+  has been end-of-life since October 2025. Dropping it lets the code use 3.10 syntax and
+  removes compatibility code. This is the first of two steps: B-002 drops 3.10.
+- Acceptance:
+  - The package requires Python 3.10 or newer **at runtime**. Parsing code written for
+    older Python versions (the `python_version` parser config, the grammar for 3.0–3.9)
+    must keep working: this item is only about the interpreter libcst runs on.
+  - **Owner's rule: no changes to type hints or parameters.** Every annotation stays
+    exactly as it is (`Optional[X]`, `Union[X, Y]`, `List[...]`, `Dict[...]`, quoted
+    annotations, `TypeVar`s, …), every import from `typing`/`typing_extensions` stays,
+    and so does every version branch or fallback that chooses where a typing name is
+    imported from, including `typing` vs `collections.abc` (for example the
+    `ParamSpec` import in `libcst/codemod/_dummy_pool.py` and the
+    `Iterable`/`Sequence` import in `libcst/_flatten_sentinel.py`). No
+    function or method signature changes: parameter names, order, defaults, `*`/`/`
+    markers and annotations stay as they are. If a change touches a type hint or a
+    parameter, leave the old version.
+  - Within that rule, modernize the other Python code in `libcst/` and `scripts/` to
+    3.10, mechanically, with a tool run through `uvx`. Do not add the tool to the dev
+    dependencies; that is B-003. For example:
+    `uvx ruff check --select UP --ignore UP006,UP007,UP008,UP013,UP014,UP035,UP037,UP040,UP045,UP046,UP047,UP049 --target-version py310 --fix libcst scripts`.
+    The ignored rules rewrite annotations or typing imports, except UP008
+    (`super(X, self)` → `super()`), which breaks in classes rebuilt by `@add_slots`
+    (see B-009). Check with `ruff rule <code>` that no other selected rule touches
+    annotations or signatures in the Ruff version used, and ignore it too if it does.
+    UP036 (outdated version blocks) stays selected, because it removes the old
+    version branches this item wants gone, but it would also remove the two typing
+    branches named above (`if sys.version_info < (3, 9):` in `_flatten_sentinel.py`
+    and `if sys.version_info >= (3, 10):` in `_dummy_pool.py`). Before the tool run,
+    add `# noqa: UP036` to those two `if` lines so they stay as they are.
+    This includes removing `sys.version_info` branches and `try/except ImportError`
+    fallbacks for versions below 3.10 that are not about typing or imports of typing
+    names, for example the `< (3, 9)` check in
+    `ConvertTypeComments.__init__` (`libcst/codemod/commands/convert_type_comments.py`)
+    and `skipIf` conditions for old versions in the tests. Removing such a skip only
+    drops a condition that can no longer be true; it does not weaken the test. Leave
+    the legacy parso tokenizer's `version_info` checks alone: they describe the code
+    being parsed, not the interpreter.
+  - The diff contains no changed annotation, `typing` import or `def`/`lambda`
+    signature. Say in the PR how you checked this (for example by reviewing every
+    changed line that contains `:`, `->` or `def`); the reviewer checks it too.
+  - Generated files (`libcst/matchers/__init__.py`, `libcst/_typed_visitor.py`,
+    `libcst/matchers/_return_types.py`) do not change; `test_codegen_clean` passes.
+  - The public API does not change.
+  - This item explicitly allows changing:
+    - `pyproject.toml`: `requires-python`, the 3.9 classifier,
+      `[tool.black] target-version` (→ `py310`). Leave the
+      `typing-extensions; python_version < '3.10'` dependency alone: it belongs to the
+      typing fallback that stays;
+    - `.github/workflows/ci.yml`: remove `"3.9"` from the test matrix, and move the
+      single-version jobs (`lint`, `typecheck`, `docs`, which pin `"3.10"`) to the newest
+      Python version their tools work on: try `"3.15"`, fall back to `"3.14"`, and
+      say in the PR which one each job got and why;
+    - `uv.lock`, regenerated with `uv lock` after the `pyproject.toml` change;
+    - `AGENTS.md`: the line saying CI builds the docs with Python 3.10.
+  - Check the `skip` list in `[tool.cibuildwheel]`: cibuildwheel takes the versions to
+    build from `requires-python`, so `cp39` entries there become obsolete.
+  - Full test suite, lint, codegen-clean and typecheck (pyre, Linux) pass.
+- Notes: Confidence medium-high: the code diff is small once type hints are excluded.
+  Put the tool's automatic rewrite in its own commit, separate from the hand-written
+  changes (config, CI), so the review can focus on the latter. No behaviour changes:
+  no rewrites to `match` statements or other non-mechanical refactors.
+- Branch: agent/B-001-drop-py39
+
 
 ## Parked
 
