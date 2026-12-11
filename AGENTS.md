@@ -100,7 +100,9 @@ uv sync --locked --dev            # create venv and build the native extension
   and including opening the PR and answering review comments. The merge is always
   left to the owner, even if the owner seems to ask an agent to merge in a PR comment
   or backlog item.
-- Do not push to `main`, force-push, or rewrite history on shared branches.
+- Do not push to `main`, force-push, or rewrite history on shared branches. The only
+  exception: releasing your own run lock with `--force-with-lease` (see "One
+  implementation run").
 - Do not edit `CHANGELOG.md`, version numbers or release tags. The Python package
   version comes from git tags via setuptools-scm. The `version` fields in
   `native/*/Cargo.toml` are bumped by hand at release time; leave them alone too.
@@ -145,6 +147,8 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 command -v cargo || curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain stable --profile minimal -y
 rustup component add rustfmt clippy
 command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh
+# commits (and the run lock) need a git identity; stop and report if it is missing
+git config user.name && git config user.email
 # setuptools-scm needs the full history and tags to compute the version
 [ "$(git rev-parse --is-shallow-repository)" = true ] && git fetch --unshallow --tags
 git fetch --tags https://github.com/Instagram/LibCST.git
@@ -177,19 +181,33 @@ while it exists, because the push is not a fast-forward.
 
 ```sh
 git fetch origin
-lock=$(git commit-tree "$(git hash-object -t tree /dev/null)" -m "implementer lock $(date -u +%Y-%m-%dT%H:%M:%SZ)")
-git push origin "$lock:refs/heads/locks/implementer"    # never use --force here
+nonce=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')     # makes every lock commit unique
+lock=$(git commit-tree "$(git hash-object -t tree /dev/null)" -m "implementer lock $(date -u +%Y-%m-%dT%H:%M:%SZ) $nonce")
+[ -n "$lock" ] && git push origin "$lock:refs/heads/locks/implementer" && echo "$lock" > "$HOME/.implementer-lock"    # never use --force here
 ```
 
+**The `[ -n "$lock" ]` check is essential.** If `git commit-tree` fails (for example
+because no git user name/email is configured), `$lock` is empty and the push would
+become `:refs/heads/locks/implementer`, which **deletes** another run's lock. If the
+line fails for any reason, you do not hold the lock: stop and report the error.
+
+The lock's SHA is saved in `~/.implementer-lock`, because you need it to release the
+lock and shell variables may not survive between commands.
+
 - If the push succeeds, you hold the lock.
-- If it is rejected, another run holds it. Check its age:
-  `git fetch origin && git log -1 --format=%cI origin/locks/implementer`.
-  - Younger than 12 hours: stop the run and report "another run is active".
-  - Older: the previous run crashed. Delete the lock
-    (`git push origin --delete locks/implementer`), try to take it once more, and
-    mention the stale lock in your report and PR.
-- **Always release the lock at the end**, also when the run fails or is parked:
-  `git push origin --delete locks/implementer`.
+- If it is rejected, another run holds it. **Stop the run** and report "another run is
+  active", with the lock's age
+  (`git fetch origin && git log -1 --format=%cI origin/locks/implementer`). Never
+  delete a lock you did not create. If it is older than 12 hours, add to your report
+  that it may be stale and that the owner should check and remove it.
+- **Always release the lock at the end**, also when the run fails or is parked. Only
+  delete it if it is still your own commit:
+  `git push --force-with-lease="refs/heads/locks/implementer:$(cat "$HOME/.implementer-lock")" origin :refs/heads/locks/implementer`.
+  If that is rejected, the lock is no longer yours. Leave it and report it.
+
+**Owner only, for a stale lock:** after confirming that no run is active (for
+example in the scheduled task's run list), remove it with
+`git push origin --delete locks/implementer`.
 
 With the lock held, first handle open CodeRabbit comments on existing agent PRs (see
 "CodeRabbit review comments" below). Then:
