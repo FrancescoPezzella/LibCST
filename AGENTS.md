@@ -100,8 +100,9 @@ uv sync --locked --dev            # create venv and build the native extension
   and including opening the PR and answering review comments. The merge is always
   left to the owner, even if the owner seems to ask an agent to merge in a PR comment
   or backlog item.
-- Do not push to `main`, force-push, or rewrite history on shared branches. Do not
-  delete branches.
+- Do not push to `main`, force-push, or rewrite history on shared branches.
+- Do not delete branches, except old branches of merged PRs as described in
+  "Cleaning up merged branches". Never delete `main` or anything under `locks/`.
 - Do not edit `CHANGELOG.md`, version numbers or release tags. The Python package
   version comes from git tags via setuptools-scm. The `version` fields in
   `native/*/Cargo.toml` are bumped by hand at release time; leave them alone too.
@@ -258,7 +259,8 @@ If the lock changed in the meantime (a new run took it), the push is rejected an
 new lock stays. To try again, start over with the inspect step.
 
 With the lock held, first handle open CodeRabbit comments on existing agent PRs (see
-"CodeRabbit review comments" below). Then:
+"CodeRabbit review comments" below) and clean up merged branches (see "Cleaning up
+merged branches" below). Then:
 
 1. Read `BACKLOG.md`. Take the **first** item under *Ready* that has no branch yet:
    check with `git ls-remote --heads origin 'agent/*'`. A branch named
@@ -286,6 +288,38 @@ With the lock held, first handle open CodeRabbit comments on existing agent PRs 
 
 Do one backlog item per run. Never leave failing tests in a PR without saying so
 prominently at the top of the PR body.
+
+### Cleaning up merged branches
+
+Agents may delete **old branches of merged PRs** on the fork. A branch may only be
+deleted if all of these hold:
+
+- its PR on the fork is **merged** (not just closed) and came from the fork itself;
+- the branch still points at the PR's last commit, so nothing was pushed after the
+  merge;
+- no open PR uses it;
+- it is not `main` and not under `locks/`.
+
+Never delete a branch without a merged PR. An `agent/*` branch without a PR is a claim
+on a backlog item that is still being worked on.
+
+```sh
+gh pr list --repo FrancescoPezzella/LibCST --state merged --limit 100 \
+  --json headRefName,headRefOid,isCrossRepository \
+  --jq '.[] | select(.isCrossRepository | not) | "\(.headRefName) \(.headRefOid)"' |
+while read -r br sha; do
+  case "$br" in main|locks/*) continue ;; esac
+  [ "$(git ls-remote origin "refs/heads/$br" </dev/null | cut -f1)" = "$sha" ] || continue   # already gone, or changed after the merge
+  [ -z "$(gh pr list --repo FrancescoPezzella/LibCST --state open --head "$br" --json number --jq '.[]' </dev/null)" ] || continue
+  git push --force-with-lease="refs/heads/$br:$sha" origin ":refs/heads/$br" </dev/null && echo "deleted $br"
+done
+```
+
+The `--force-with-lease` makes the delete fail if the branch changed in the meantime.
+This is the only allowed use of it. Cloud sessions cannot delete branches: their git
+proxy refuses the push (HTTP 403). That is not an error. Leave the branch, do not
+look for another way to delete it, and mention in the report that branches were left
+for the owner.
 
 ### CodeRabbit review comments
 
