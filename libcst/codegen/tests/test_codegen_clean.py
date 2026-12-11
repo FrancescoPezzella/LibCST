@@ -54,14 +54,13 @@ class TestCodegenClean(UnitTest):
             # We failed to format, but this is probably due to invalid code that
             # black doesn't like. This test will still fail and report to run codegen.
             pass
-        with open(new_file, "r") as fp:
+        with open(new_file) as fp:
             new_code = fp.read()
         os.remove(new_file)
         with open(
             os.path.join(
                 os.path.dirname(os.path.abspath(__file__)), "../../_typed_visitor.py"
             ),
-            "r",
         ) as fp:
             old_code = fp.read()
 
@@ -86,14 +85,13 @@ class TestCodegenClean(UnitTest):
             # We failed to format, but this is probably due to invalid code that
             # black doesn't like. This test will still fail and report to run codegen.
             pass
-        with open(new_file, "r") as fp:
+        with open(new_file) as fp:
             new_code = fp.read()
         os.remove(new_file)
         with open(
             os.path.join(
                 os.path.dirname(os.path.abspath(__file__)), "../../matchers/__init__.py"
             ),
-            "r",
         ) as fp:
             old_code = fp.read()
 
@@ -118,7 +116,7 @@ class TestCodegenClean(UnitTest):
             # We failed to format, but this is probably due to invalid code that
             # black doesn't like. This test will still fail and report to run codegen.
             pass
-        with open(new_file, "r") as fp:
+        with open(new_file) as fp:
             new_code = fp.read()
         os.remove(new_file)
         with open(
@@ -126,7 +124,6 @@ class TestCodegenClean(UnitTest):
                 os.path.dirname(os.path.abspath(__file__)),
                 "../../matchers/_return_types.py",
             ),
-            "r",
         ) as fp:
             old_code = fp.read()
 

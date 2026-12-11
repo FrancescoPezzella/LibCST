@@ -285,7 +285,7 @@ def get_grammar_str(version: PythonVersionInfo, future_imports: FrozenSet[str]) 
 # TODO: We should probably provide an on-disk cache like parso and lib2to3 do. Because
 # of how we're defining our grammar, efficient cache invalidation is harder, though not
 # impossible.
-@lru_cache()
+@lru_cache
 def get_grammar(
     version: PythonVersionInfo,
     future_imports: Union[FrozenSet[str], AutoConfig],
@@ -296,7 +296,7 @@ def get_grammar(
     return generate_grammar(get_grammar_str(version, future_imports), PythonTokenTypes)
 
 
-@lru_cache()
+@lru_cache
 def get_terminal_conversions() -> Mapping[str, TerminalConversion]:
     """
     Returns a mapping from terminal type name to the conversion function that should be
@@ -309,7 +309,7 @@ def get_terminal_conversions() -> Mapping[str, TerminalConversion]:
     }
 
 
-@lru_cache()
+@lru_cache
 def validate_grammar() -> None:
     for fn in _NONTERMINAL_CONVERSIONS_SEQUENCE:
         fn_productions = get_productions(fn)
@@ -388,7 +388,7 @@ def get_nonterminal_productions(
             yield production
 
 
-@lru_cache()
+@lru_cache
 def get_nonterminal_conversions(
     version: PythonVersionInfo,
     future_imports: FrozenSet[str],

@@ -152,7 +152,7 @@ def _find_and_load_config(proc_name: str) -> Dict[str, Any]:
         config_file = os.path.join(current_dir, CONFIG_FILE_NAME)
         if os.path.isfile(config_file):
             # Load it, override defaults with what is in the config.
-            with open(config_file, "r") as fp:
+            with open(config_file) as fp:
                 possible_config = yaml.safe_load(fp.read())
 
             # Lets be careful with all user input so we don't crash.

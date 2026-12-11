@@ -16,7 +16,7 @@ import libcst.matchers as m
 from libcst.codemod import CodemodContext, VisitorBasedCodemodCommand
 
 
-@functools.lru_cache()
+@functools.lru_cache
 def _empty_module() -> cst.Module:
     return cst.parse_module("")
 
@@ -69,7 +69,7 @@ def _parse_func_type_comment(
     return ast.parse(func_type_comment, "<func_type_comment>", "func_type")
 
 
-@functools.lru_cache()
+@functools.lru_cache
 def _builtins() -> Set[str]:
     return set(dir(builtins))
 
