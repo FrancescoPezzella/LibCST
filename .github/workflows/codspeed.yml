@@ -1,0 +1,35 @@
+name: CodSpeed
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  benchmarks:
+    name: Run benchmarks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # actions/checkout
+      id-token: write # OIDC authentication with CodSpeed
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-codspeed
+        # keep in step with codspeed-criterion-compat in native/libcst/Cargo.toml
+        run: cargo install cargo-codspeed --version 6.1.0 --locked
+      - name: Build benchmarks
+        working-directory: native
+        run: cargo codspeed build
+      - name: Run benchmarks
+        uses: CodSpeedHQ/action@v5
+        with:
+          mode: simulation
+          working-directory: native
+          run: cargo codspeed run
