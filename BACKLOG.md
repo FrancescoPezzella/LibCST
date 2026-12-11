@@ -133,8 +133,9 @@ Next free ID: **B-091**
   - The owner's rule from B-001 applies here too: Ruff must never ask for, or make,
     changes to type hints or parameters. Put the same `UP` rules as in B-001 in
     `ignore` (with a comment that explains why), do not enable `FA`, and check that no
-    other enabled rule rewrites annotations, typing imports or signatures. The
-    reformat itself may change layout, but not the content of an annotation.
+    other enabled rule rewrites annotations, typing imports or signatures. The owner
+    confirmed that `ruff format` may change the layout of lines with type hints or
+    parameters (line breaks, indentation, trailing commas), but never their content.
   - Codegen formats its output with Ruff instead of ufmt (see
     `libcst/codegen/generate.py`), and `test_codegen_clean` passes.
   - Black is also used outside linting: it is the default codemod formatter written by
