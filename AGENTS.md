@@ -187,7 +187,8 @@ git fetch origin "+refs/heads/locks/implementer:refs/remotes/origin/locks/implem
 cur=$(git rev-parse --verify --quiet origin/locks/implementer)   # empty if the branch does not exist yet
 state=free; [ -n "$cur" ] && state=$(git log -1 --format=%s "$cur" | cut -d' ' -f1)
 if [ "$state" != free ]; then
-  echo "LOCK HELD by another run since $(git log -1 --format=%cI "$cur"); stop"
+  age_h=$(( ($(date -u +%s) - $(git log -1 --format=%ct "$cur")) / 3600 ))
+  echo "LOCK HELD by another run since $(git log -1 --format=%cI "$cur") (age: ${age_h}h); stop"
 else
   nonce=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')           # makes every lock commit unique
   lock=$(git commit-tree "$(git hash-object -t tree /dev/null)" ${cur:+-p "$cur"} -m "held $(date -u +%Y-%m-%dT%H:%M:%SZ) $nonce")
@@ -207,14 +208,14 @@ fi
   lock and shell variables may not survive between commands.
 
 **If another run holds the lock**, stop the run and report "another run is active",
-with the lock's age (printed by the block). Never release a lock you did not
-take. If it is older than 12 hours, it may be stale (a crashed run), and every later
+with the lock's age (the block prints it in whole hours). Never release a lock you
+did not take. If the age is 12 hours or more, it may be stale (a crashed run), and every later
 run will stop too until the owner frees it. **Notify the owner** so it is not missed:
 
 - If issues are enabled on the fork
   (`gh repo view FrancescoPezzella/LibCST --json hasIssuesEnabled`), open an issue
   titled `Implementer blocked by a stale lock`, or comment on it if it is already
-  open. Include the lock's age and the owner's command below.
+  open. Include the lock's age and point to the owner's steps below.
 - Otherwise, post the same message as a comment on the most recently updated open PR
   of the fork, if there is one.
 
@@ -230,19 +231,27 @@ The `free` commit's parent is your own `held` commit, so the push only succeeds 
 the lock is still yours. If it is rejected, the lock is no longer yours: leave it and
 report it.
 
-**Owner only, for a stale lock:** after confirming that no run is active (for
-example in the scheduled task's run list), free exactly the lock you inspected:
+**Owner only, for a stale lock.** Two separate steps. First confirm that no run is
+active (for example in the scheduled task's run list), then **inspect** the lock and
+record exactly which commit you looked at:
 
 ```sh
 git fetch origin "+refs/heads/locks/implementer:refs/remotes/origin/locks/implementer"
-old=$(git rev-parse --verify --quiet origin/locks/implementer)
-git log -1 --format='%cI %s' "$old"        # check: is this the stale "held" lock?
+git rev-parse --verify --quiet origin/locks/implementer > "$HOME/.inspected-lock"
+git log -1 --format='%cI %s' "$(cat "$HOME/.inspected-lock")"   # is this the stale "held" lock?
+```
+
+Only if that shows the stale `held` lock, **free exactly that commit**:
+
+```sh
+old=$(cat "$HOME/.inspected-lock")
 free=$(git commit-tree "$(git hash-object -t tree /dev/null)" ${old:+-p "$old"} -m "free $(date -u +%Y-%m-%dT%H:%M:%SZ) (by owner)")
 [ -n "$old" ] && [ -n "$free" ] && git push origin "$free:refs/heads/locks/implementer"
 ```
 
-If a new run took the lock in the meantime, the push is rejected and the new lock
-stays.
+The `free` commit's parent is the commit you inspected, not whatever the lock is now.
+If the lock changed in the meantime (a new run took it), the push is rejected and the
+new lock stays. To try again, start over with the inspect step.
 
 With the lock held, first handle open CodeRabbit comments on existing agent PRs (see
 "CodeRabbit review comments" below). Then:
