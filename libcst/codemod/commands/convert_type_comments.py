@@ -8,7 +8,6 @@ import ast
 import builtins
 import dataclasses
 import functools
-import sys
 from typing import cast, Dict, List, Optional, Sequence, Set, Tuple, Union
 
 import libcst as cst
@@ -16,7 +15,7 @@ import libcst.matchers as m
 from libcst.codemod import CodemodContext, VisitorBasedCodemodCommand
 
 
-@functools.lru_cache()
+@functools.lru_cache
 def _empty_module() -> cst.Module:
     return cst.parse_module("")
 
@@ -69,7 +68,7 @@ def _parse_func_type_comment(
     return ast.parse(func_type_comment, "<func_type_comment>", "func_type")
 
 
-@functools.lru_cache()
+@functools.lru_cache
 def _builtins() -> Set[str]:
     return set(dir(builtins))
 
@@ -484,21 +483,6 @@ class ConvertTypeComments(VisitorBasedCodemodCommand):
         context: CodemodContext,
         no_quote_annotations: bool = False,
     ) -> None:
-        if (sys.version_info.major, sys.version_info.minor) < (3, 9):
-            # The ast module did not get `unparse` until Python 3.9,
-            # or `type_comments` until Python 3.8
-            #
-            # For earlier versions of python, raise early instead of failing
-            # later. It might be possible to use libcst parsing and the
-            # typed_ast library to support earlier python versions, but this is
-            # not a high priority.
-            raise NotImplementedError(
-                "You are trying to run ConvertTypeComments, but libcst "
-                + "needs to be running with Python 3.9+ in order to "
-                + "do this. Try using Python 3.9+ to run your codemod. "
-                + "Note that the target code can be using Python 3.6+, "
-                + "it is only libcst that needs a new Python version."
-            )
         super().__init__(context)
         # flags used to control overall behavior
         self.quote_annotations: bool = not no_quote_annotations

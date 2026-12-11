@@ -6,7 +6,7 @@
 import sys
 
 # PEP 585
-if sys.version_info < (3, 9):
+if sys.version_info < (3, 9):  # noqa: UP036
     from typing import Iterable, Sequence
 else:
     from collections.abc import Iterable, Sequence

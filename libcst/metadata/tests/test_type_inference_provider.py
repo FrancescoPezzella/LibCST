@@ -53,9 +53,6 @@ def _test_simple_class_helper(test: UnitTest, wrapper: MetadataWrapper) -> None:
     test.assertEqual(types[items], "typing.Sequence[simple_class.Item]")
 
 
-@skipIf(
-    sys.version_info < (3, 7), "TypeInferenceProvider doesn't support 3.6 and below"
-)
 @skipIf(sys.platform == "win32", "TypeInferenceProvider doesn't support windows")
 class TypeInferenceProviderTest(UnitTest):
     maxDiff: Optional[int] = None

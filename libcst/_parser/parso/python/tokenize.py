@@ -26,7 +26,6 @@
 # you can read the documentation there. Additionally we included some speed and
 # memory optimizations here.
 # pyre-unsafe
-from __future__ import absolute_import
 
 import itertools as _itertools
 import re

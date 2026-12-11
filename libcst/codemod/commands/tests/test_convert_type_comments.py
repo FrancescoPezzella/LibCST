@@ -3,7 +3,6 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-import sys
 from typing import Any
 
 from libcst.codemod import CodemodTest
@@ -16,14 +15,9 @@ class TestConvertTypeCommentsBase(CodemodTest):
 
     def assertCodemod39Plus(self, before: str, after: str, **kwargs: Any) -> None:
         """
-        Assert that the codemod works on Python 3.9+, and that we raise
-        a NotImplementedError on other Python versions.
+        Assert that the codemod works on Python 3.9+.
         """
-        if (sys.version_info.major, sys.version_info.minor) < (3, 9):
-            with self.assertRaises(NotImplementedError):
-                super().assertCodemod(before, after, **kwargs)
-        else:
-            super().assertCodemod(before, after, **kwargs)
+        super().assertCodemod(before, after, **kwargs)
 
 
 class TestConvertTypeComments_AssignForWith(TestConvertTypeCommentsBase):

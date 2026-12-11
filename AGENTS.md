@@ -56,7 +56,7 @@ uv sync --locked --dev            # create venv and build the native extension
 | Rust tests | `cargo test --manifest-path=native/Cargo.toml --release` |
 | Rust lint | `cargo clippy --manifest-path=native/Cargo.toml --all-targets --all-features` |
 | Rust format | `cargo fmt --all --manifest-path=native/Cargo.toml` |
-| Docs (needs Graphviz; CI builds them on Linux with Python 3.10) | `uv run --group docs poe docs` |
+| Docs (needs Graphviz; CI builds them on Linux with Python 3.14) | `uv run --group docs poe docs` |
 | Pyre fixtures (CI lint job; only for `TypeInferenceProvider` work, needs pyre) | `uv run poe fixtures` |
 
 **Before every commit**, run whatever applies to what you changed:

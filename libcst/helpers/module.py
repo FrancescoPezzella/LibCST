@@ -102,7 +102,7 @@ def get_absolute_module_from_package(
         return None
 
     base = bits[0]
-    return "{}.{}".format(base, module_name) if module_name else base
+    return f"{base}.{module_name}" if module_name else base
 
 
 def get_absolute_module_from_package_for_import(
