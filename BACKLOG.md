@@ -36,33 +36,37 @@ Next free ID: **B-091**
   - The package requires Python 3.10 or newer **at runtime**. Parsing code written for
     older Python versions (the `python_version` parser config, the grammar for 3.0–3.9)
     must keep working: this item is only about the interpreter libcst runs on.
-  - Modernize the Python code in `libcst/` and `scripts/` to 3.10, mechanically, with
-    a tool run through `uvx` (for example
-    `uvx ruff check --select UP,FA --target-version py310 --fix libcst scripts`, or
-    `pyupgrade --py310-plus`). Do not add that tool to the dev dependencies; that
-    is B-003. This includes at least:
-    - `Optional[X]` / `Union[X, Y]` → `X | None` / `X | Y` (PEP 604);
-    - removing `sys.version_info` branches and `try/except ImportError` fallbacks for
-      versions below 3.10, for example in `libcst/_flatten_sentinel.py` and
-      `libcst/codemod/_dummy_pool.py` (`typing_extensions.ParamSpec` →
-      `typing.ParamSpec`);
-    - imports of `Callable`, `Iterable`, … from `collections.abc` instead of `typing`
-      where the tool does that.
-    Leave the legacy parso tokenizer's `version_info` checks alone: they describe the
-    code being parsed, not the interpreter.
-  - **Codegen must keep working with `X | Y`.** `libcst/codegen/gather.py` checks
-    `_get_origin(typeobj) is Union`, which is false for a `types.UnionType` on 3.10–3.13.
-    Make codegen (and any other runtime code that inspects annotations; grep for
-    `Union`, `__origin__` and `get_type_hints`) handle both forms, and make the
-    generated files (`libcst/matchers/__init__.py`, `libcst/_typed_visitor.py`,
-    `libcst/matchers/_return_types.py`) use the new syntax too. Regenerate with
-    `uv run python -m libcst.codegen.generate all`; `test_codegen_clean` passes.
-  - The public API does not change: the same names are importable, and the generated
-    matcher signatures accept the same types.
+  - **Owner's rule: no changes to type hints or parameters.** Every annotation stays
+    exactly as it is (`Optional[X]`, `Union[X, Y]`, `List[...]`, `Dict[...]`, quoted
+    annotations, `TypeVar`s, …), every import from `typing`/`typing_extensions` stays,
+    and so does every version branch or fallback that only chooses a typing import
+    (for example the `ParamSpec` import in `libcst/codemod/_dummy_pool.py`). No
+    function or method signature changes: parameter names, order, defaults, `*`/`/`
+    markers and annotations stay as they are. If a change touches a type hint or a
+    parameter, leave the old version.
+  - Within that rule, modernize the other Python code in `libcst/` and `scripts/` to
+    3.10, mechanically, with a tool run through `uvx`. Do not add the tool to the dev
+    dependencies; that is B-003. For example:
+    `uvx ruff check --select UP --ignore UP006,UP007,UP008,UP013,UP014,UP035,UP037,UP040,UP045,UP046,UP047,UP049 --target-version py310 --fix libcst scripts`.
+    The ignored rules rewrite annotations or typing imports, except UP008
+    (`super(X, self)` → `super()`), which breaks in classes rebuilt by `@add_slots`
+    (see B-009). Check with `ruff rule <code>` that no other selected rule touches
+    annotations or signatures in the Ruff version used, and ignore it too if it does.
+    This includes removing `sys.version_info` branches and `try/except ImportError`
+    fallbacks for versions below 3.10 that are not about typing, for example in
+    `libcst/_flatten_sentinel.py`. Leave the legacy parso tokenizer's `version_info`
+    checks alone: they describe the code being parsed, not the interpreter.
+  - The diff contains no changed annotation, `typing` import or `def`/`lambda`
+    signature. Say in the PR how you checked this (for example by reviewing every
+    changed line that contains `:`, `->` or `def`); the reviewer checks it too.
+  - Generated files (`libcst/matchers/__init__.py`, `libcst/_typed_visitor.py`,
+    `libcst/matchers/_return_types.py`) do not change; `test_codegen_clean` passes.
+  - The public API does not change.
   - This item explicitly allows changing:
-    - `pyproject.toml`: `requires-python`, the 3.9 classifier, the
-      `typing-extensions; python_version < '3.10'` dependency (remove it),
-      `[tool.black] target-version` (→ `py310`);
+    - `pyproject.toml`: `requires-python`, the 3.9 classifier,
+      `[tool.black] target-version` (→ `py310`). Leave the
+      `typing-extensions; python_version < '3.10'` dependency alone: it belongs to the
+      typing fallback that stays;
     - `.github/workflows/ci.yml`: remove `"3.9"` from the test matrix, and move the
       single-version jobs (`lint`, `typecheck`, `docs`, which pin `"3.10"`) to the newest
       Python version their tools work on: try `"3.15"`, fall back to `"3.14"`, and
@@ -71,14 +75,11 @@ Next free ID: **B-091**
     - `AGENTS.md`: the line saying CI builds the docs with Python 3.10.
   - Check the `skip` list in `[tool.cibuildwheel]`: cibuildwheel takes the versions to
     build from `requires-python`, so `cp39` entries there become obsolete.
-  - Full test suite, lint, codegen-clean and typecheck (pyre, Linux) pass. pyre must
-    accept the PEP 604 syntax; if the pinned `pyre-check==0.9.18` does not, park the
-    item with the errors instead of updating pyre.
-- Notes: Confidence medium: the diff is large (about 4000 `Optional`/`Union` uses),
-  but mechanical. Put the tool's automatic rewrite in its own commit, separate from
-  the hand-written changes (codegen, config, CI), so the review can focus on the
-  latter. No behaviour changes: no rewrites to `match` statements or other
-  non-mechanical refactors.
+  - Full test suite, lint, codegen-clean and typecheck (pyre, Linux) pass.
+- Notes: Confidence medium-high: the code diff is small once type hints are excluded.
+  Put the tool's automatic rewrite in its own commit, separate from the hand-written
+  changes (config, CI), so the review can focus on the latter. No behaviour changes:
+  no rewrites to `match` statements or other non-mechanical refactors.
 
 ### B-002 · Drop Python 3.10 and modernize the code to 3.11
 - Type: fork
@@ -90,26 +91,25 @@ Next free ID: **B-091**
 - Acceptance:
   - The package requires Python 3.11 or newer at runtime. Parsing code written for
     older Python versions keeps working (see B-001).
-  - Modernize to 3.11 with the same kind of tool run as B-001
-    (`--target-version py311`, or `pyupgrade --py311-plus`). In addition, by hand
-    where it fits without changing behaviour:
-    - `typing.Self` instead of a `TypeVar` bound to the class, for methods that
-      return their own type (for example `_CSTNodeSelfT` in `libcst/_nodes/base.py`),
-      **only** where the public signature stays equivalent for pyre and for users;
-    - remove the remaining `sys.version_info < (3, 11)` branches and fallbacks
-      (`tomli` → `tomllib`, `typing_extensions` imports that are in `typing` since
-      3.11), if there are any.
+  - The owner's rule from B-001 applies: **no changes to type hints or parameters.**
+    Annotations, `typing`/`typing_extensions` imports, typing fallbacks and function
+    signatures stay exactly as they are (so no `typing.Self`, no moving
+    `typing_extensions` imports to `typing`).
+  - Within that rule, modernize to 3.11 with the same tool run and the same ignore list
+    as B-001 (`--target-version py311`), and remove the remaining
+    `sys.version_info < (3, 11)` branches and fallbacks that are not about typing (for
+    example `tomli` → `tomllib`), if there are any. Same check of the diff as in B-001.
   - This item explicitly allows changing: `pyproject.toml` (`requires-python`, the
-    3.10 classifier, `[tool.black] target-version` → `py311`, and any
-    `python_version` markers that become always true or always false), the
+    3.10 classifier, `[tool.black] target-version` → `py311`, and `python_version`
+    markers that become always true or always false, except those of
+    typing-only dependencies such as `typing-extensions`), the
     `.github/workflows/ci.yml` test matrix (remove `"3.10"`) and the `native` job's
     `"3.10"` entry (→ `"3.11"`), `.github/workflows/pypi_upload.yml` (its `"3.10"` pin,
     → the newest version that works, as in B-001), `uv.lock` and `[tool.cibuildwheel]`.
   - The public API does not change. Full test suite, lint, codegen-clean and typecheck
     pass.
-- Notes: Confidence medium. If `typing.Self` turns out to change pyre's view of
-  the public API (matchers, `with_changes`, `visit`), leave it out and say so in the
-  PR. Performance changes beyond the version bump are a separate item (B-007).
+- Notes: Confidence medium-high. Performance changes beyond the version bump are a
+  separate item (B-007).
 
 ### B-003 · Use Ruff instead of Flake8, Black and ufmt/usort
 - Type: fork
@@ -130,6 +130,11 @@ Next free ID: **B-091**
   - The Ruff rule set covers at least what `.flake8` enforces today, plus `UP`
     (pyupgrade) and `I` (isort), so the code stays modern. List the deliberate
     differences from the old flake8 config in the PR body.
+  - The owner's rule from B-001 applies here too: Ruff must never ask for, or make,
+    changes to type hints or parameters. Put the same `UP` rules as in B-001 in
+    `ignore` (with a comment that explains why), do not enable `FA`, and check that no
+    other enabled rule rewrites annotations, typing imports or signatures. The
+    reformat itself may change layout, but not the content of an annotation.
   - Codegen formats its output with Ruff instead of ufmt (see
     `libcst/codegen/generate.py`), and `test_codegen_clean` passes.
   - Black is also used outside linting: it is the default codemod formatter written by
