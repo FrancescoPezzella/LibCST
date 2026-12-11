@@ -169,10 +169,29 @@ in `.claude/agents/`:
 
 ### One implementation run
 
-Only **one** implementation run may be active at a time. Schedule the implementer at
-most once per period, and never start a manual run while a scheduled one is running.
+Only **one** implementation run may be active at a time, whether scheduled or manual.
+This is enforced with a lock branch on the fork, `locks/implementer`. Creating it fails
+while it exists, because the push is not a fast-forward.
 
-Before anything else, handle open CodeRabbit comments on existing agent PRs (see
+**Take the lock first**, before doing anything else:
+
+```sh
+git fetch origin
+lock=$(git commit-tree "$(git hash-object -t tree /dev/null)" -m "implementer lock $(date -u +%Y-%m-%dT%H:%M:%SZ)")
+git push origin "$lock:refs/heads/locks/implementer"    # never use --force here
+```
+
+- If the push succeeds, you hold the lock.
+- If it is rejected, another run holds it. Check its age:
+  `git fetch origin && git log -1 --format=%cI origin/locks/implementer`.
+  - Younger than 12 hours: stop the run and report "another run is active".
+  - Older: the previous run crashed. Delete the lock
+    (`git push origin --delete locks/implementer`), try to take it once more, and
+    mention the stale lock in your report and PR.
+- **Always release the lock at the end**, also when the run fails or is parked:
+  `git push origin --delete locks/implementer`.
+
+With the lock held, first handle open CodeRabbit comments on existing agent PRs (see
 "CodeRabbit review comments" below). Then:
 
 1. Read `BACKLOG.md`. Take the **first** item under *Ready* that has no branch yet:
@@ -180,11 +199,8 @@ Before anything else, handle open CodeRabbit comments on existing agent PRs (see
    `agent/<ITEM-ID>-…` means the item is already being worked on; skip it.
 2. **Claim the item right away.** Create branch `agent/<ITEM-ID>-<short-slug>` from
    the latest `origin/main` and push it immediately, before doing any work
-   (`git push -u origin HEAD`). Then run the `ls-remote` check again. If there is now
-   another branch for the same ITEM-ID, keep the item only if your branch name sorts
-   first alphabetically. Otherwise delete your own branch
-   (`git push origin --delete <your-branch>`) and take the next item. If a later push
-   is rejected because someone else pushed to your branch, stop and report it.
+   (`git push -u origin HEAD`). This makes the claim visible to later runs. If a later
+   push is rejected because someone else pushed to your branch, stop and report it.
 3. Run the `implementer` on that item.
 4. Run the `reviewer` on the resulting diff. If it reports blocking problems, fix them
    and review once more. At most two review rounds.
