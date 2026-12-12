@@ -22,9 +22,55 @@ Only the owner moves items into *Ready* or *Rejected*.
 - Notes: optional (confidence, hints, constraints).
 ```
 
-Next free ID: **B-091**
+Next free ID: **B-092**
 
 ## Ready
+
+### B-091 · Measure libcst's Python code with CodSpeed
+- Type: fork
+- Upstream: none
+- Context: `.github/workflows/codspeed.yml` only runs the Rust parser benchmarks
+  (`cargo codspeed run` in `native/`). Visitors, transformers, matchers, metadata and
+  the conversion of the Rust tree to Python objects are not measured, so CodSpeed
+  reports "no change" for every PR that only touches Python code, such as B-002.
+  `pytest-codspeed` adds Python benchmarks to the same CodSpeed report.
+- Acceptance:
+  - Benchmarks in `scripts/benchmarks/` for at least: `parse_module`, an empty visitor, a
+    transformer that changes every `Name`, `Module.code`, `matchers.findall`, and
+    resolving `ScopeProvider` and `PositionProvider`. `poe test` does not run them.
+  - The benchmarks are not in the built wheels (check one). They may be in the source
+    distribution: setuptools-scm puts every tracked file there, including the rest of
+    `scripts/`.
+  - The input is a fixed file that is committed only for the benchmarks: a frozen copy
+    of a large libcst module (for example `libcst/_nodes/expression.py`), with its
+    copyright header. Do not read the live module or the Rust fixtures: those change,
+    and then the results of two commits cannot be compared. Exclude the copy in
+    whichever formatter and linter config is current (B-003 replaces ufmt with Ruff).
+  - `uv run poe lint` and `uv run poe typecheck` still pass. Pyre checks the whole
+    repository in strict mode, so it will also see the benchmarks, their `pytest`
+    import and the frozen copy.
+  - `codspeed.yml` gets a second job for the Python benchmarks. It must be in this same
+    workflow: CodSpeed only combines results from one workflow into one report. The
+    Rust job stays as it is.
+  - The new job runs on one Python version, pinned to an exact minor version. CodSpeed
+    does not support running the same benchmark several times in a matrix. Install
+    Python with `actions/setup-python`, which CodSpeed's docs call critical for
+    tracing, and make sure uv uses that interpreter.
+  - The native extension is built in release mode in that job. Check this; do not
+    assume it: an editable install may give a debug build.
+  - `pytest-codspeed` goes into its own dependency group, not into `dev`, and `uv.lock`
+    is updated for it without other version bumps. The test suite stays on `unittest`.
+  - A poe task runs the benchmarks locally, and `AGENTS.md` lists it under "Setup and
+    commands".
+  - The PR shows a CodSpeed run that contains both the Rust and the Python benchmarks.
+- Notes: Confidence medium-high. High priority: the owner wants this done before the
+  other items. This item explicitly allows changing
+  `.github/workflows/codspeed.yml`, `pyproject.toml` and `uv.lock`. Doing it before
+  B-007 gives that item a baseline on `main`; B-007 also asks for peak memory, which
+  these benchmarks do not measure. It cannot show the gain from Python 3.10 to 3.11,
+  because `main` requires 3.11 since B-002. A later change of the job's Python version
+  (for example 3.11 to 3.12) would show up as a change in the results, so do that in a
+  separate PR. `pytest-codspeed` 5.1.0 lists support for Python 3.9 to 3.15.
 
 ### B-003 · Use Ruff instead of Flake8, Black and ufmt/usort
 - Type: fork
