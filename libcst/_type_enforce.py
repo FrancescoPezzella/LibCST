@@ -3,6 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+from types import UnionType
 from typing import (
     Any,
     ClassVar,
@@ -65,7 +66,7 @@ def is_value_of_type(  # noqa: C901 "too complex"
     if expected_origin_type == Any:
         return True
 
-    elif expected_type is Union or get_origin(expected_type) is Union:
+    elif expected_type is Union or get_origin(expected_type) in (Union, UnionType):
         return any(
             is_value_of_type(value, subtype) for subtype in expected_type.__args__
         )
@@ -74,8 +75,10 @@ def is_value_of_type(  # noqa: C901 "too complex"
         literal_values = get_args(expected_type)
         return any(value == literal for literal in literal_values)
 
-    elif isinstance(expected_origin_type, ForwardRef):
+    elif isinstance(expected_origin_type, (ForwardRef, str)):
         # not much we can do here for now, lets just return :(
+        # Generic aliases from `collections.abc` keep string arguments as plain `str`
+        # instead of wrapping them in a `ForwardRef`.
         return True
 
     # Handle `Tuple[A, B, C]`.

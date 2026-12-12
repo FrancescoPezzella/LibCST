@@ -3,6 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+from collections.abc import Sequence as ABCSequence
 from types import MappingProxyType
 from typing import (
     Any,
@@ -83,6 +84,13 @@ class TypeEnforcementTest(UnitTest):
             # And unions are supported recursively
             (None, Union[Optional[str], Optional[int]]),
             (123, Union[Optional[str], Optional[int]]),
+            # PEP 604 unions work like typing.Union
+            (123, int | None),
+            (None, int | None),
+            ("foo", str | int | MyExampleClass),
+            (None, Union[str | None, int | None]),
+            ([123], ABCSequence[int] | None),
+            (None, ABCSequence[int] | None),
             # Iterables are supported and must match the type covariantly
             ([123], List[int]),
             ([123], Iterable[int]),  # pyre-ignore This is a type specification
@@ -102,6 +110,8 @@ class TypeEnforcementTest(UnitTest):
             # forward references should just pass for anything
             # pyre-ignore Pyre doesn't think a forwardref is a typevar.
             (MyExampleClass(), Optional["Counter"]),
+            # collections.abc generics keep forward references as plain strings
+            ([MyExampleClass()], ABCSequence["Counter"]),
             # class variables get unwrapped, and behave like their underlying type
             (MyExampleClass(), ClassVar[MyExampleClass]),
             # dicts work
@@ -163,6 +173,10 @@ class TypeEnforcementTest(UnitTest):
             (None, Union[str, int, MyExampleClass]),
             (MyExampleClass(), Union[str, int, None]),
             (MyExampleClass(), Union[Optional[str], Optional[int]]),
+            ("foo", int | None),
+            (None, int | MyExampleClass),
+            (["foo"], ABCSequence[int] | None),
+            (MyExampleClass(), Union[str | None, int | None]),
             # Tuples require the number of args to match, as well
             # as each value mapped to each arg
             ((123,), Tuple[str]),
