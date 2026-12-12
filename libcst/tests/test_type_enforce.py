@@ -3,14 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from collections.abc import (
-    AsyncGenerator,
-    Iterable,
-    Mapping,
-    MutableMapping,
-    Sequence,
-    Sequence as ABCSequence,
-)
+from collections.abc import AsyncGenerator, Iterable, Mapping, MutableMapping, Sequence
 from types import MappingProxyType
 from typing import (
     Any,
@@ -90,9 +83,8 @@ class TypeEnforcementTest(UnitTest):
             (123, int | None),
             (None, int | None),
             ("foo", str | int | MyExampleClass),
-            (None, Union[str | None, int | None]),
-            ([123], ABCSequence[int] | None),
-            (None, ABCSequence[int] | None),
+            ([123], Sequence[int] | None),
+            (None, Sequence[int] | None),
             # Iterables are supported and must match the type covariantly
             ([123], List[int]),
             ([123], Iterable[int]),  # pyre-ignore This is a type specification
@@ -114,7 +106,7 @@ class TypeEnforcementTest(UnitTest):
             (MyExampleClass(), Optional["Counter"]),
             # collections.abc generics keep forward references as plain strings
             # pyre-ignore Pyre doesn't think a forwardref is a typevar.
-            ([MyExampleClass()], ABCSequence["Counter"]),
+            ([MyExampleClass()], Sequence["Counter"]),
             # class variables get unwrapped, and behave like their underlying type
             (MyExampleClass(), ClassVar[MyExampleClass]),
             # dicts work
@@ -180,8 +172,7 @@ class TypeEnforcementTest(UnitTest):
             (MyExampleClass(), Union[str | None, int | None]),
             ("foo", int | None),
             (None, int | MyExampleClass),
-            (["foo"], ABCSequence[int] | None),
-            (MyExampleClass(), Union[str | None, int | None]),
+            (["foo"], Sequence[int] | None),
             # Tuples require the number of args to match, as well
             # as each value mapped to each arg
             ((123,), Tuple[str]),
