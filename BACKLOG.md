@@ -35,10 +35,12 @@ Next free ID: **B-092**
   reports "no change" for every PR that only touches Python code, such as B-002.
   `pytest-codspeed` adds Python benchmarks to the same CodSpeed report.
 - Acceptance:
-  - Benchmarks in `scripts/benchmarks/` (outside the `libcst` package, so they are not
-    shipped and `poe test` does not run them) for at least: `parse_module`, an empty
-    visitor, a transformer that changes every `Name`, `Module.code`,
-    `matchers.findall`, and resolving `ScopeProvider` and `PositionProvider`.
+  - Benchmarks in `scripts/benchmarks/` for at least: `parse_module`, an empty visitor, a
+    transformer that changes every `Name`, `Module.code`, `matchers.findall`, and
+    resolving `ScopeProvider` and `PositionProvider`. `poe test` does not run them.
+  - The benchmarks are not in the built wheels (check one). They may be in the source
+    distribution: setuptools-scm puts every tracked file there, including the rest of
+    `scripts/`.
   - The input is a fixed file that is committed only for the benchmarks: a frozen copy
     of a large libcst module (for example `libcst/_nodes/expression.py`), with its
     copyright header. Do not read the live module or the Rust fixtures: those change,
