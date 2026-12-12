@@ -5,8 +5,9 @@
 
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Dict, List, Mapping, Optional, Tuple, Union
+from typing import Dict, List, Tuple
 
 import libcst as cst
 from libcst.metadata import MetadataWrapper, PositionProvider
@@ -25,11 +26,11 @@ class TypeVerificationVisitor(cst.CSTVisitor):
         self.lookup = lookup
         self.test = test
         self.attributes: List[cst.Attribute] = []  # stack of Attribute
-        self.imports: List[Union[cst.Import, cst.ImportFrom]] = []  # stack of imports
+        self.imports: List[cst.Import | cst.ImportFrom] = []  # stack of imports
         self.annotations: List[cst.Annotation] = []  # stack of Annotation
         super().__init__()
 
-    def visit_Attribute(self, node: cst.Attribute) -> Optional[bool]:
+    def visit_Attribute(self, node: cst.Attribute) -> bool | None:
         pos = self.get_metadata(PositionProvider, node)
         start = pos.start
         end = pos.end
@@ -46,7 +47,7 @@ class TypeVerificationVisitor(cst.CSTVisitor):
     def leave_Attribute(self, original_node: cst.Attribute) -> None:
         self.attributes.pop()
 
-    def visit_Name(self, node: cst.Name) -> Optional[bool]:
+    def visit_Name(self, node: cst.Name) -> bool | None:
         if (
             len(self.imports) > 0
             or len(self.attributes) > 0
@@ -65,19 +66,19 @@ class TypeVerificationVisitor(cst.CSTVisitor):
                 f"Name node {node.value} at {tup} found without inferred type.",
             )
 
-    def visit_Import(self, node: cst.Import) -> Optional[bool]:
+    def visit_Import(self, node: cst.Import) -> bool | None:
         self.imports.append(node)
 
     def leave_Import(self, original_node: cst.Import) -> None:
         self.imports.pop()
 
-    def visit_ImportFrom(self, node: cst.ImportFrom) -> Optional[bool]:
+    def visit_ImportFrom(self, node: cst.ImportFrom) -> bool | None:
         self.imports.append(node)
 
     def leave_ImportFrom(self, original_node: cst.ImportFrom) -> None:
         self.imports.pop()
 
-    def visit_Annotation(self, node: cst.Annotation) -> Optional[bool]:
+    def visit_Annotation(self, node: cst.Annotation) -> bool | None:
         self.annotations.append(node)
 
     def leave_Annotation(self, original_node: cst.Annotation) -> None:

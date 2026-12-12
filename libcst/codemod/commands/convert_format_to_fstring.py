@@ -5,7 +5,8 @@
 #
 import argparse
 import ast
-from typing import Generator, List, Optional, Sequence, Set, Tuple
+from collections.abc import Generator, Sequence
+from typing import List, Set, Tuple
 
 import libcst as cst
 import libcst.matchers as m
@@ -30,7 +31,7 @@ def _get_lhs(field: cst.BaseExpression) -> cst.BaseExpression:
 
 def _find_expr_from_field_name(
     fieldname: str, args: Sequence[cst.Arg]
-) -> Optional[cst.BaseExpression]:
+) -> cst.BaseExpression | None:
     # Things like "0.name" are invalid expressions in python since
     # we can't tell if name is supposed to be the fraction or a name.
     # So we do a trick to parse here where we wrap the LHS in parens
@@ -46,7 +47,7 @@ def _find_expr_from_field_name(
         return None
 
     # Get the index into the arg
-    index: Optional[int] = None
+    index: int | None = None
     if isinstance(lhs, cst.Integer):
         index = int(lhs.value)
         if index < 0 or index >= len(args):
@@ -71,10 +72,10 @@ def _find_expr_from_field_name(
     return field_expr.deep_replace(lhs, args[index].value)
 
 
-def _get_field(formatstr: str) -> Tuple[str, Optional[str], Optional[str]]:
+def _get_field(formatstr: str) -> Tuple[str, str | None, str | None]:
     in_index: int = 0
-    format_spec: Optional[str] = None
-    conversion: Optional[str] = None
+    format_spec: str | None = None
+    conversion: str | None = None
 
     # Grab any format spec as long as its not an array slice
     for pos, char in enumerate(formatstr):
@@ -97,7 +98,7 @@ def _get_field(formatstr: str) -> Tuple[str, Optional[str], Optional[str]]:
 
 def _get_tokens(  # noqa: C901
     string: str,
-) -> Generator[Tuple[str, Optional[str], Optional[str], Optional[str]], None, None]:
+) -> Generator[Tuple[str, str | None, str | None, str | None], None, None]:
     length = len(string)
     prefix: str = ""
     format_accum: str = ""
@@ -118,7 +119,7 @@ def _get_tokens(  # noqa: C901
         # We can't escape inside a f-string/format specifier.
         if in_brackets == 0:
             # Grab the next character to see if we are an escape sequence.
-            next_char: Optional[str] = None
+            next_char: str | None = None
             if pos < length - 1:
                 next_char = string[pos + 1]
 
@@ -352,10 +353,10 @@ class ConvertFormatStringCommand(VisitorBasedCodemodCommand):
     def _convert_token_to_fstring_expression(
         self,
         field_name: str,
-        conversion: Optional[str],
+        conversion: str | None,
         arguments: Sequence[cst.Arg],
         containing_string: cst.SimpleString,
-    ) -> Optional[cst.FormattedStringExpression]:
+    ) -> cst.FormattedStringExpression | None:
         expr = _find_expr_from_field_name(field_name, arguments)
         if expr is None:
             # Most likely they used * expansion in a format.

@@ -3,6 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+from collections.abc import Iterable, Mapping, MutableMapping, MutableSequence
 from types import UnionType
 from typing import (
     Any,
@@ -10,11 +11,7 @@ from typing import (
     ForwardRef,
     get_args,
     get_origin,
-    Iterable,
     Literal,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
     Tuple,
     TypeVar,
     Union,

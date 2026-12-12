@@ -4,7 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 
 import re
-from typing import Dict, Pattern, Union
+from re import Pattern
+from typing import Dict
 
 import libcst as cst
 from libcst.codemod._context import CodemodContext
@@ -46,9 +47,7 @@ class GatherCommentsVisitor(ContextAwareVisitor):
             self.handle_comment(node)
         return False
 
-    def handle_comment(
-        self, node: Union[cst.EmptyLine, cst.TrailingWhitespace]
-    ) -> None:
+    def handle_comment(self, node: cst.EmptyLine | cst.TrailingWhitespace) -> None:
         comment = node.comment
         assert comment is not None  # ensured by callsites above
         if not self._comment_matcher.match(comment.value):

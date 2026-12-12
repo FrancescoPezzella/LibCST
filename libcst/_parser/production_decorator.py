@@ -3,7 +3,8 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from typing import Callable, Optional, Sequence, TypeVar
+from collections.abc import Callable, Sequence
+from typing import TypeVar
 
 from libcst._parser.types.conversions import NonterminalConversion
 from libcst._parser.types.production import Production
@@ -19,8 +20,8 @@ def with_production(
     production_name: str,
     children: str,
     *,
-    version: Optional[str] = None,
-    future: Optional[str] = None,
+    version: str | None = None,
+    future: str | None = None,
     # pyre-fixme[34]: `Variable[_NonterminalConversionT (bound to
     #  typing.Callable[[libcst_native.parser_config.ParserConfig,
     #  typing.Sequence[typing.Any]], typing.Any])]` isn't present in the function's

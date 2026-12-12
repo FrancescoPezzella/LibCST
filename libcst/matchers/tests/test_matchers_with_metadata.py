@@ -3,8 +3,9 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+from collections.abc import Sequence
 from textwrap import dedent
-from typing import Sequence, Set, Tuple
+from typing import Set, Tuple
 
 import libcst as cst
 import libcst.matchers as m

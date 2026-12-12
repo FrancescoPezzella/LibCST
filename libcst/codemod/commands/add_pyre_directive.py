@@ -5,7 +5,7 @@
 #
 import re
 from abc import ABC
-from typing import Pattern
+from re import Pattern
 
 import libcst
 from libcst.codemod import CodemodContext, VisitorBasedCodemodCommand

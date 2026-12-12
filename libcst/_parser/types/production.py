@@ -5,15 +5,14 @@
 
 
 from dataclasses import dataclass
-from typing import Optional
 
 
 @dataclass(frozen=True)
 class Production:
     name: str
     children: str
-    version: Optional[str]
-    future: Optional[str]
+    version: str | None
+    future: str | None
 
     def __str__(self) -> str:
         return f"{self.name}: {self.children}"

@@ -49,7 +49,7 @@ class CSTTransformer(CSTTypedTransformerFunctions, MetadataDependent):
 
     def on_leave(
         self, original_node: CSTNodeT, updated_node: CSTNodeT
-    ) -> Union[CSTNodeT, RemovalSentinel, FlattenSentinel[CSTNodeT]]:
+    ) -> CSTNodeT | RemovalSentinel | FlattenSentinel[CSTNodeT]:
         """
         Called every time we leave a node, after we've visited its children. If
         the :func:`~libcst.CSTTransformer.on_visit` function for this node returns

@@ -4,9 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 #
 from abc import ABC, abstractmethod
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import replace
-from typing import Generator
 
 from libcst import MetadataDependent, MetadataWrapper, Module
 from libcst.codemod._context import CodemodContext

@@ -3,7 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
 import libcst as cst
 from libcst import parse_expression
@@ -427,7 +427,7 @@ class SubscriptTest(CSTNodeTest):
         node: cst.CSTNode,
         code: str,
         check_parsing: bool,
-        position: Optional[CodeRange] = None,
+        position: CodeRange | None = None,
     ) -> None:
         if check_parsing:
             self.validate_node(node, code, parse_expression, expected_position=position)

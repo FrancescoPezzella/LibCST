@@ -7,20 +7,17 @@ import collections.abc
 import inspect
 import re
 from abc import ABCMeta
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, fields
 from enum import auto, Enum
+from re import Pattern
 from typing import (
-    Callable,
     cast,
     Dict,
     Generic,
-    Iterator,
     List,
-    Mapping,
     NoReturn,
     Optional,
-    Pattern,
-    Sequence,
     Tuple,
     Type,
     TypeVar,
@@ -86,12 +83,12 @@ class BaseMatcherNode:
     # pyre-fixme[15]: `__or__` overrides method defined in `type` inconsistently.
     def __or__(
         self: _BaseMatcherNodeSelfT, other: _OtherNodeT
-    ) -> "OneOf[Union[_BaseMatcherNodeSelfT, _OtherNodeT]]":
+    ) -> "OneOf[_BaseMatcherNodeSelfT | _OtherNodeT]":
         return OneOf(self, other)
 
     def __and__(
         self: _BaseMatcherNodeSelfT, other: _OtherNodeT
-    ) -> "AllOf[Union[_BaseMatcherNodeSelfT, _OtherNodeT]]":
+    ) -> "AllOf[_BaseMatcherNodeSelfT | _OtherNodeT]":
         return AllOf(self, other)
 
     def __invert__(self: _BaseMatcherNodeSelfT) -> "_BaseMatcherNodeSelfT":
@@ -173,7 +170,7 @@ class TypeOf(Generic[_MatcherTypeT], BaseMatcherNode):
     # pyre-fixme[15]: `__or__` overrides method defined in `type` inconsistently.
     def __or__(
         self, other: _OtherNodeMatcherTypeT
-    ) -> "TypeOf[Union[_MatcherTypeT, _OtherNodeMatcherTypeT]]":
+    ) -> "TypeOf[_MatcherTypeT | _OtherNodeMatcherTypeT]":
         return TypeOf[Union[_MatcherTypeT, _OtherNodeMatcherTypeT]](self, other)
 
     # pyre-fixme[14]: `__and__` overrides method defined in `BaseMatcherNode`
@@ -230,7 +227,7 @@ class OneOf(Generic[_MatcherT], BaseMatcherNode):
         return self._options
 
     # pyre-fixme[15]: `__or__` overrides method defined in `type` inconsistently.
-    def __or__(self, other: _OtherNodeT) -> "OneOf[Union[_MatcherT, _OtherNodeT]]":
+    def __or__(self, other: _OtherNodeT) -> "OneOf[_MatcherT | _OtherNodeT]":
         return OneOf(self, other)
 
     def __and__(self, other: _OtherNodeT) -> NoReturn:
@@ -308,7 +305,7 @@ class AllOf(Generic[_MatcherT], BaseMatcherNode):
     def __or__(self, other: _OtherNodeT) -> NoReturn:
         raise ValueError("Cannot use AllOf and OneOf in combination!")
 
-    def __and__(self, other: _OtherNodeT) -> "AllOf[Union[_MatcherT, _OtherNodeT]]":
+    def __and__(self, other: _OtherNodeT) -> "AllOf[_MatcherT | _OtherNodeT]":
         return AllOf(self, other)
 
     def __invert__(self) -> "OneOf[_MatcherT]":
@@ -351,15 +348,15 @@ class _InverseOf(Generic[_MatcherT]):
         return self._matcher
 
     # pyre-fixme[15]: `__or__` overrides method defined in `type` inconsistently.
-    def __or__(self, other: _OtherNodeT) -> "OneOf[Union[_MatcherT, _OtherNodeT]]":
+    def __or__(self, other: _OtherNodeT) -> "OneOf[_MatcherT | _OtherNodeT]":
         # Without a cast, pyre thinks that the below OneOf is type OneOf[object]
         # even though it has the types passed into it.
-        return cast(OneOf[Union[_MatcherT, _OtherNodeT]], OneOf(self, other))
+        return cast(OneOf[_MatcherT | _OtherNodeT], OneOf(self, other))
 
-    def __and__(self, other: _OtherNodeT) -> "AllOf[Union[_MatcherT, _OtherNodeT]]":
+    def __and__(self, other: _OtherNodeT) -> "AllOf[_MatcherT | _OtherNodeT]":
         # Without a cast, pyre thinks that the below AllOf is type AllOf[object]
         # even though it has the types passed into it.
-        return cast(AllOf[Union[_MatcherT, _OtherNodeT]], AllOf(self, other))
+        return cast(AllOf[_MatcherT | _OtherNodeT], AllOf(self, other))
 
     def __getattr__(self, key: str) -> object:
         # We lie about types to make _InverseOf appear transparent. So, its conceivable
@@ -421,12 +418,12 @@ class _ExtractMatchingNode(Generic[_MatcherT]):
         return self._name
 
     # pyre-fixme[15]: `__or__` overrides method defined in `type` inconsistently.
-    def __or__(self, other: _OtherNodeT) -> "OneOf[Union[_MatcherT, _OtherNodeT]]":
+    def __or__(self, other: _OtherNodeT) -> "OneOf[_MatcherT | _OtherNodeT]":
         # Without a cast, pyre thinks that the below OneOf is type OneOf[object]
         # even though it has the types passed into it.
-        return cast(OneOf[Union[_MatcherT, _OtherNodeT]], OneOf(self, other))
+        return cast(OneOf[_MatcherT | _OtherNodeT], OneOf(self, other))
 
-    def __and__(self, other: _OtherNodeT) -> "AllOf[Union[_MatcherT, _OtherNodeT]]":
+    def __and__(self, other: _OtherNodeT) -> "AllOf[_MatcherT | _OtherNodeT]":
         # This doesn't make sense. If we have multiple SaveMatchedNode captures
         # that are captured with an and, either all of them will be assigned the
         # same node, or none of them. It makes more sense to move the SaveMatchedNode
@@ -492,12 +489,12 @@ class MatchIfTrue(Generic[_MatchIfTrueT]):
     # pyre-fixme[15]: `__or__` overrides method defined in `type` inconsistently.
     def __or__(
         self, other: _OtherNodeT
-    ) -> "OneOf[Union[MatchIfTrue[_MatchIfTrueT], _OtherNodeT]]":
+    ) -> "OneOf[MatchIfTrue[_MatchIfTrueT] | _OtherNodeT]":
         return OneOf(self, other)
 
     def __and__(
         self, other: _OtherNodeT
-    ) -> "AllOf[Union[MatchIfTrue[_MatchIfTrueT], _OtherNodeT]]":
+    ) -> "AllOf[MatchIfTrue[_MatchIfTrueT] | _OtherNodeT]":
         return AllOf(self, other)
 
     def __invert__(self) -> "MatchIfTrue[_MatchIfTrueT]":
@@ -509,7 +506,7 @@ class MatchIfTrue(Generic[_MatchIfTrueT]):
         return f"MatchIfTrue({repr(self._func)})"
 
 
-def MatchRegex(regex: Union[str, Pattern[str]]) -> MatchIfTrue[str]:
+def MatchRegex(regex: str | Pattern[str]) -> MatchIfTrue[str]:
     """
     Used as a convenience wrapper to :class:`MatchIfTrue` which allows for
     matching a string attribute against a regex. ``regex`` can be any regular
@@ -610,10 +607,10 @@ class MatchMetadata(_BaseMetadataMatcher):
         return self._value
 
     # pyre-fixme[15]: `__or__` overrides method defined in `type` inconsistently.
-    def __or__(self, other: _OtherNodeT) -> "OneOf[Union[MatchMetadata, _OtherNodeT]]":
+    def __or__(self, other: _OtherNodeT) -> "OneOf[MatchMetadata | _OtherNodeT]":
         return OneOf(self, other)
 
-    def __and__(self, other: _OtherNodeT) -> "AllOf[Union[MatchMetadata, _OtherNodeT]]":
+    def __and__(self, other: _OtherNodeT) -> "AllOf[MatchMetadata | _OtherNodeT]":
         return AllOf(self, other)
 
     def __invert__(self) -> "MatchMetadata":
@@ -693,14 +690,10 @@ class MatchMetadataIfTrue(_BaseMetadataMatcher):
         return self._func
 
     # pyre-fixme[15]: `__or__` overrides method defined in `type` inconsistently.
-    def __or__(
-        self, other: _OtherNodeT
-    ) -> "OneOf[Union[MatchMetadataIfTrue, _OtherNodeT]]":
+    def __or__(self, other: _OtherNodeT) -> "OneOf[MatchMetadataIfTrue | _OtherNodeT]":
         return OneOf(self, other)
 
-    def __and__(
-        self, other: _OtherNodeT
-    ) -> "AllOf[Union[MatchMetadataIfTrue, _OtherNodeT]]":
+    def __and__(self, other: _OtherNodeT) -> "AllOf[MatchMetadataIfTrue | _OtherNodeT]":
         return AllOf(self, other)
 
     def __invert__(self) -> "MatchMetadataIfTrue":
@@ -752,7 +745,7 @@ class AtLeastN(Generic[_MatcherT], _BaseWildcardNode):
 
     def __init__(
         self,
-        matcher: Union[_MatcherT, DoNotCareSentinel] = DoNotCareSentinel.DEFAULT,
+        matcher: _MatcherT | DoNotCareSentinel = DoNotCareSentinel.DEFAULT,
         *,
         n: int,
     ) -> None:
@@ -761,7 +754,7 @@ class AtLeastN(Generic[_MatcherT], _BaseWildcardNode):
                 f"{self.__class__.__qualname__} n attribute must be positive"
             )
         self._n: int = n
-        self._matcher: Union[_MatcherT, DoNotCareSentinel] = matcher
+        self._matcher: _MatcherT | DoNotCareSentinel = matcher
 
     @property
     def n(self) -> int:
@@ -774,7 +767,7 @@ class AtLeastN(Generic[_MatcherT], _BaseWildcardNode):
         return self._n
 
     @property
-    def matcher(self) -> Union[_MatcherT, DoNotCareSentinel]:
+    def matcher(self) -> _MatcherT | DoNotCareSentinel:
         """
         The matcher which each node in a sequence needs to match.
         """
@@ -798,8 +791,8 @@ class AtLeastN(Generic[_MatcherT], _BaseWildcardNode):
 
 
 def ZeroOrMore(
-    matcher: Union[_MatcherT, DoNotCareSentinel] = DoNotCareSentinel.DEFAULT,
-) -> AtLeastN[Union[_MatcherT, DoNotCareSentinel]]:
+    matcher: _MatcherT | DoNotCareSentinel = DoNotCareSentinel.DEFAULT,
+) -> AtLeastN[_MatcherT | DoNotCareSentinel]:
     """
     Used as a convenience wrapper to :class:`AtLeastN` when ``n`` is equal to ``0``.
     Use this when you want to match against any number of nodes in a sequence.
@@ -821,7 +814,7 @@ def ZeroOrMore(
 
         m.Call(args=[m.ZeroOrMore(), m.Arg(m.SimpleString()), m.ZeroOrMore()])
     """
-    return cast(AtLeastN[Union[_MatcherT, DoNotCareSentinel]], AtLeastN(matcher, n=0))
+    return cast(AtLeastN[_MatcherT | DoNotCareSentinel], AtLeastN(matcher, n=0))
 
 
 class AtMostN(Generic[_MatcherT], _BaseWildcardNode):
@@ -856,7 +849,7 @@ class AtMostN(Generic[_MatcherT], _BaseWildcardNode):
 
     def __init__(
         self,
-        matcher: Union[_MatcherT, DoNotCareSentinel] = DoNotCareSentinel.DEFAULT,
+        matcher: _MatcherT | DoNotCareSentinel = DoNotCareSentinel.DEFAULT,
         *,
         n: int,
     ) -> None:
@@ -865,7 +858,7 @@ class AtMostN(Generic[_MatcherT], _BaseWildcardNode):
                 f"{self.__class__.__qualname__} n attribute must be positive"
             )
         self._n: int = n
-        self._matcher: Union[_MatcherT, DoNotCareSentinel] = matcher
+        self._matcher: _MatcherT | DoNotCareSentinel = matcher
 
     @property
     def n(self) -> int:
@@ -879,7 +872,7 @@ class AtMostN(Generic[_MatcherT], _BaseWildcardNode):
         return self._n
 
     @property
-    def matcher(self) -> Union[_MatcherT, DoNotCareSentinel]:
+    def matcher(self) -> _MatcherT | DoNotCareSentinel:
         """
         The matcher which each node in a sequence needs to match.
         """
@@ -903,8 +896,8 @@ class AtMostN(Generic[_MatcherT], _BaseWildcardNode):
 
 
 def ZeroOrOne(
-    matcher: Union[_MatcherT, DoNotCareSentinel] = DoNotCareSentinel.DEFAULT,
-) -> AtMostN[Union[_MatcherT, DoNotCareSentinel]]:
+    matcher: _MatcherT | DoNotCareSentinel = DoNotCareSentinel.DEFAULT,
+) -> AtMostN[_MatcherT | DoNotCareSentinel]:
     """
     Used as a convenience wrapper to :class:`AtMostN` when ``n`` is equal to ``1``.
     This is effectively a maybe clause.
@@ -920,7 +913,7 @@ def ZeroOrOne(
         m.Call(args=[m.Arg(m.SimpleString()), m.ZeroOrOne(), m.Arg(m.SimpleString())])
 
     """
-    return cast(AtMostN[Union[_MatcherT, DoNotCareSentinel]], AtMostN(matcher, n=1))
+    return cast(AtMostN[_MatcherT | DoNotCareSentinel], AtMostN(matcher, n=1))
 
 
 def DoesNotMatch(obj: _OtherNodeT) -> _OtherNodeT:
@@ -1011,13 +1004,13 @@ def SaveMatchedNode(matcher: _OtherNodeT, name: str) -> _OtherNodeT:
 
 
 def _matches_zero_nodes(
-    matcher: Union[
-        BaseMatcherNode,
-        _BaseWildcardNode,
-        MatchIfTrue[libcst.CSTNode],
-        _BaseMetadataMatcher,
-        DoNotCareSentinel,
-    ],
+    matcher: (
+        BaseMatcherNode
+        | _BaseWildcardNode
+        | MatchIfTrue[libcst.CSTNode]
+        | _BaseMetadataMatcher
+        | DoNotCareSentinel
+    ),
 ) -> bool:
     if isinstance(matcher, AtLeastN) and matcher.n == 0:
         return True
@@ -1030,24 +1023,18 @@ def _matches_zero_nodes(
 
 @dataclass(frozen=True)
 class _SequenceMatchesResult:
-    sequence_capture: Optional[
-        Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]]
-    ]
-    matched_nodes: Optional[
-        Union[libcst.CSTNode, MaybeSentinel, Sequence[libcst.CSTNode]]
-    ]
+    sequence_capture: Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]] | None
+    matched_nodes: libcst.CSTNode | MaybeSentinel | Sequence[libcst.CSTNode] | None
 
 
 def _sequence_matches(  # noqa: C901
-    nodes: Sequence[Union[MaybeSentinel, libcst.CSTNode]],
+    nodes: Sequence[MaybeSentinel | libcst.CSTNode],
     matchers: Sequence[
-        Union[
-            BaseMatcherNode,
-            _BaseWildcardNode,
-            MatchIfTrue[libcst.CSTNode],
-            _BaseMetadataMatcher,
-            DoNotCareSentinel,
-        ]
+        BaseMatcherNode
+        | _BaseWildcardNode
+        | MatchIfTrue[libcst.CSTNode]
+        | _BaseMetadataMatcher
+        | DoNotCareSentinel
     ],
     metadata_lookup: Callable[[meta.ProviderT, libcst.CSTNode], object],
 ) -> _SequenceMatchesResult:
@@ -1189,15 +1176,15 @@ def _sequence_matches(  # noqa: C901
     return _SequenceMatchesResult(None, None)
 
 
-_AttributeValueT = Optional[Union[MaybeSentinel, libcst.CSTNode, str, bool]]
-_AttributeMatcherT = Optional[Union[BaseMatcherNode, DoNotCareSentinel, str, bool]]
+_AttributeValueT = Optional[MaybeSentinel | libcst.CSTNode | str | bool]
+_AttributeMatcherT = Optional[BaseMatcherNode | DoNotCareSentinel | str | bool]
 
 
 def _attribute_matches(  # noqa: C901
-    node: Union[_AttributeValueT, Sequence[_AttributeValueT]],
-    matcher: Union[_AttributeMatcherT, Sequence[_AttributeMatcherT]],
+    node: _AttributeValueT | Sequence[_AttributeValueT],
+    matcher: _AttributeMatcherT | Sequence[_AttributeMatcherT],
     metadata_lookup: Callable[[meta.ProviderT, libcst.CSTNode], object],
-) -> Optional[Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]]]:
+) -> Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]] | None:
     if isinstance(matcher, DoNotCareSentinel):
         # We don't care what this is, so don't penalize a non-match.
         return {}
@@ -1238,7 +1225,7 @@ def _attribute_matches(  # noqa: C901
     if isinstance(node, collections.abc.Sequence):
         # Given we've generated the types for matchers based on LibCST, we know that
         # this is true unless the node is badly constructed and types were ignored.
-        node = cast(Sequence[Union[MaybeSentinel, libcst.CSTNode]], node)
+        node = cast(Sequence[MaybeSentinel | libcst.CSTNode], node)
 
         if isinstance(matcher, OneOf):
             # We should compare against each of the sequences in the OneOf
@@ -1274,12 +1261,10 @@ def _attribute_matches(  # noqa: C901
                 node,
                 cast(
                     Sequence[
-                        Union[
-                            BaseMatcherNode,
-                            _BaseWildcardNode,
-                            MatchIfTrue[libcst.CSTNode],
-                            DoNotCareSentinel,
-                        ]
+                        BaseMatcherNode
+                        | _BaseWildcardNode
+                        | MatchIfTrue[libcst.CSTNode]
+                        | DoNotCareSentinel
                     ],
                     matcher,
                 ),
@@ -1294,24 +1279,24 @@ def _attribute_matches(  # noqa: C901
     # so the only way it is wrong is if the node was badly constructed and
     # types were ignored.
     return _matches(
-        cast(Union[MaybeSentinel, libcst.CSTNode], node),
+        cast(MaybeSentinel | libcst.CSTNode, node),
         # pyre-fixme[24]: Generic type `MatchIfTrue` expects 1 type parameter.
-        cast(Union[BaseMatcherNode, MatchIfTrue, _BaseMetadataMatcher], matcher),
+        cast(BaseMatcherNode | MatchIfTrue | _BaseMetadataMatcher, matcher),
         metadata_lookup,
     )
 
 
 def _metadata_matches(  # noqa: C901
     node: libcst.CSTNode,
-    metadata: Union[
-        _BaseMetadataMatcher,
-        AllOf[_BaseMetadataMatcher],
-        OneOf[_BaseMetadataMatcher],
-        _InverseOf[_BaseMetadataMatcher],
-        _ExtractMatchingNode[_BaseMetadataMatcher],
-    ],
+    metadata: (
+        _BaseMetadataMatcher
+        | AllOf[_BaseMetadataMatcher]
+        | OneOf[_BaseMetadataMatcher]
+        | _InverseOf[_BaseMetadataMatcher]
+        | _ExtractMatchingNode[_BaseMetadataMatcher]
+    ),
     metadata_lookup: Callable[[meta.ProviderT, libcst.CSTNode], object],
-) -> Optional[Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]]]:
+) -> Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]] | None:
     if isinstance(metadata, OneOf):
         for metadata in metadata.options:
             metadata_capture = _metadata_matches(node, metadata, metadata_lookup)
@@ -1359,27 +1344,19 @@ def _metadata_matches(  # noqa: C901
 
 def _node_matches(  # noqa: C901
     node: libcst.CSTNode,
-    matcher: Union[
-        BaseMatcherNode,
-        MatchIfTrue[libcst.CSTNode],
-        _BaseMetadataMatcher,
-        _InverseOf[
-            Union[
-                BaseMatcherNode,
-                MatchIfTrue[libcst.CSTNode],
-                _BaseMetadataMatcher,
-            ]
-        ],
-        _ExtractMatchingNode[
-            Union[
-                BaseMatcherNode,
-                MatchIfTrue[libcst.CSTNode],
-                _BaseMetadataMatcher,
-            ]
-        ],
-    ],
+    matcher: (
+        BaseMatcherNode
+        | MatchIfTrue[libcst.CSTNode]
+        | _BaseMetadataMatcher
+        | _InverseOf[
+            BaseMatcherNode | MatchIfTrue[libcst.CSTNode] | _BaseMetadataMatcher
+        ]
+        | _ExtractMatchingNode[
+            BaseMatcherNode | MatchIfTrue[libcst.CSTNode] | _BaseMetadataMatcher
+        ]
+    ),
     metadata_lookup: Callable[[meta.ProviderT, libcst.CSTNode], object],
-) -> Optional[Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]]]:
+) -> Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]] | None:
     # If this is a _InverseOf, then invert the result.
     if isinstance(matcher, _InverseOf):
         return (
@@ -1441,28 +1418,20 @@ def _node_matches(  # noqa: C901
 
 
 def _matches(
-    node: Union[MaybeSentinel, libcst.CSTNode],
-    matcher: Union[
-        BaseMatcherNode,
-        MatchIfTrue[libcst.CSTNode],
-        _BaseMetadataMatcher,
-        _InverseOf[
-            Union[
-                BaseMatcherNode,
-                MatchIfTrue[libcst.CSTNode],
-                _BaseMetadataMatcher,
-            ]
-        ],
-        _ExtractMatchingNode[
-            Union[
-                BaseMatcherNode,
-                MatchIfTrue[libcst.CSTNode],
-                _BaseMetadataMatcher,
-            ]
-        ],
-    ],
+    node: MaybeSentinel | libcst.CSTNode,
+    matcher: (
+        BaseMatcherNode
+        | MatchIfTrue[libcst.CSTNode]
+        | _BaseMetadataMatcher
+        | _InverseOf[
+            BaseMatcherNode | MatchIfTrue[libcst.CSTNode] | _BaseMetadataMatcher
+        ]
+        | _ExtractMatchingNode[
+            BaseMatcherNode | MatchIfTrue[libcst.CSTNode] | _BaseMetadataMatcher
+        ]
+    ),
     metadata_lookup: Callable[[meta.ProviderT, libcst.CSTNode], object],
-) -> Optional[Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]]]:
+) -> Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]] | None:
     if isinstance(node, MaybeSentinel):
         # We can't possibly match on a maybe sentinel, so it only matches if
         # the matcher we have is a _InverseOf.
@@ -1526,13 +1495,11 @@ def _construct_metadata_fetcher_wrapper(
 
 
 def extract(
-    node: Union[MaybeSentinel, RemovalSentinel, libcst.CSTNode],
+    node: MaybeSentinel | RemovalSentinel | libcst.CSTNode,
     matcher: BaseMatcherNode,
     *,
-    metadata_resolver: Optional[
-        Union[libcst.MetadataDependent, libcst.MetadataWrapper]
-    ] = None,
-) -> Optional[Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]]]:
+    metadata_resolver: libcst.MetadataDependent | libcst.MetadataWrapper | None = None,
+) -> Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]] | None:
     """
     Given an arbitrary node from a LibCST tree, and an arbitrary matcher, returns
     a dictionary of extracted children of the tree if the node matches the shape defined
@@ -1573,12 +1540,10 @@ def extract(
 
 
 def matches(
-    node: Union[MaybeSentinel, RemovalSentinel, libcst.CSTNode],
+    node: MaybeSentinel | RemovalSentinel | libcst.CSTNode,
     matcher: BaseMatcherNode,
     *,
-    metadata_resolver: Optional[
-        Union[libcst.MetadataDependent, libcst.MetadataWrapper]
-    ] = None,
+    metadata_resolver: libcst.MetadataDependent | libcst.MetadataWrapper | None = None,
 ) -> bool:
     """
     Given an arbitrary node from a LibCST tree, and an arbitrary matcher, returns
@@ -1599,25 +1564,21 @@ def matches(
 class _FindAllVisitor(libcst.CSTVisitor):
     def __init__(
         self,
-        matcher: Union[
-            BaseMatcherNode,
-            MatchIfTrue[libcst.CSTNode],
-            _BaseMetadataMatcher,
-            _InverseOf[
-                Union[
-                    BaseMatcherNode,
-                    MatchIfTrue[libcst.CSTNode],
-                    _BaseMetadataMatcher,
-                ]
-            ],
-        ],
+        matcher: (
+            BaseMatcherNode
+            | MatchIfTrue[libcst.CSTNode]
+            | _BaseMetadataMatcher
+            | _InverseOf[
+                BaseMatcherNode | MatchIfTrue[libcst.CSTNode] | _BaseMetadataMatcher
+            ]
+        ),
         metadata_lookup: Callable[[meta.ProviderT, libcst.CSTNode], object],
     ) -> None:
         self.matcher = matcher
         self.metadata_lookup = metadata_lookup
         self.found_nodes: List[libcst.CSTNode] = []
         self.extracted_nodes: List[
-            Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]]
+            Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]]
         ] = []
 
     def on_visit(self, node: libcst.CSTNode) -> bool:
@@ -1629,7 +1590,7 @@ class _FindAllVisitor(libcst.CSTVisitor):
 
 
 def _find_or_extract_all(
-    tree: Union[MaybeSentinel, RemovalSentinel, libcst.CSTNode, meta.MetadataWrapper],
+    tree: MaybeSentinel | RemovalSentinel | libcst.CSTNode | meta.MetadataWrapper,
     matcher: Union[
         BaseMatcherNode,
         MatchIfTrue[libcst.CSTNode],
@@ -1641,20 +1602,14 @@ def _find_or_extract_all(
         # in python types we could get away with this, but that's not the state
         # of things right now.
         _InverseOf[
-            Union[
-                BaseMatcherNode,
-                MatchIfTrue[libcst.CSTNode],
-                _BaseMetadataMatcher,
-            ]
+            BaseMatcherNode | MatchIfTrue[libcst.CSTNode] | _BaseMetadataMatcher
         ],
     ],
     *,
-    metadata_resolver: Optional[
-        Union[libcst.MetadataDependent, libcst.MetadataWrapper]
-    ] = None,
+    metadata_resolver: libcst.MetadataDependent | libcst.MetadataWrapper | None = None,
 ) -> Tuple[
     Sequence[libcst.CSTNode],
-    Sequence[Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]]],
+    Sequence[Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]]],
 ]:
     if isinstance(tree, (RemovalSentinel, MaybeSentinel)):
         # We can't possibly match on a removal sentinel, so it doesn't match.
@@ -1682,12 +1637,10 @@ def _find_or_extract_all(
 
 
 def findall(
-    tree: Union[MaybeSentinel, RemovalSentinel, libcst.CSTNode, meta.MetadataWrapper],
-    matcher: Union[BaseMatcherNode, MatchIfTrue[libcst.CSTNode], _BaseMetadataMatcher],
+    tree: MaybeSentinel | RemovalSentinel | libcst.CSTNode | meta.MetadataWrapper,
+    matcher: BaseMatcherNode | MatchIfTrue[libcst.CSTNode] | _BaseMetadataMatcher,
     *,
-    metadata_resolver: Optional[
-        Union[libcst.MetadataDependent, libcst.MetadataWrapper]
-    ] = None,
+    metadata_resolver: libcst.MetadataDependent | libcst.MetadataWrapper | None = None,
 ) -> Sequence[libcst.CSTNode]:
     """
     Given an arbitrary node from a LibCST tree and an arbitrary matcher, iterates
@@ -1715,13 +1668,11 @@ def findall(
 
 
 def extractall(
-    tree: Union[MaybeSentinel, RemovalSentinel, libcst.CSTNode, meta.MetadataWrapper],
-    matcher: Union[BaseMatcherNode, MatchIfTrue[libcst.CSTNode], _BaseMetadataMatcher],
+    tree: MaybeSentinel | RemovalSentinel | libcst.CSTNode | meta.MetadataWrapper,
+    matcher: BaseMatcherNode | MatchIfTrue[libcst.CSTNode] | _BaseMetadataMatcher,
     *,
-    metadata_resolver: Optional[
-        Union[libcst.MetadataDependent, libcst.MetadataWrapper]
-    ] = None,
-) -> Sequence[Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]]]:
+    metadata_resolver: libcst.MetadataDependent | libcst.MetadataWrapper | None = None,
+) -> Sequence[Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]]]:
     """
     Given an arbitrary node from a LibCST tree and an arbitrary matcher, iterates
     over that node and all children returning a sequence of dictionaries representing
@@ -1754,40 +1705,33 @@ def extractall(
 class _ReplaceTransformer(libcst.CSTTransformer):
     def __init__(
         self,
-        matcher: Union[
-            BaseMatcherNode,
-            MatchIfTrue[libcst.CSTNode],
-            _BaseMetadataMatcher,
-            _InverseOf[
-                Union[
-                    BaseMatcherNode,
-                    MatchIfTrue[libcst.CSTNode],
-                    _BaseMetadataMatcher,
-                ]
-            ],
-        ],
+        matcher: (
+            BaseMatcherNode
+            | MatchIfTrue[libcst.CSTNode]
+            | _BaseMetadataMatcher
+            | _InverseOf[
+                BaseMatcherNode | MatchIfTrue[libcst.CSTNode] | _BaseMetadataMatcher
+            ]
+        ),
         metadata_lookup: Callable[[meta.ProviderT, libcst.CSTNode], object],
-        replacement: Union[
-            MaybeSentinel,
-            RemovalSentinel,
-            libcst.CSTNode,
-            Callable[
-                [
-                    libcst.CSTNode,
-                    Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]],
-                ],
-                Union[MaybeSentinel, RemovalSentinel, libcst.CSTNode],
-            ],
-        ],
+        replacement: (
+            MaybeSentinel
+            | RemovalSentinel
+            | libcst.CSTNode
+            | Callable[
+                [libcst.CSTNode, Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]]],
+                MaybeSentinel | RemovalSentinel | libcst.CSTNode,
+            ]
+        ),
     ) -> None:
         self.matcher = matcher
         self.metadata_lookup = metadata_lookup
         self.replacement: Callable[
             [
                 libcst.CSTNode,
-                Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]],
+                Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]],
             ],
-            Union[MaybeSentinel, RemovalSentinel, libcst.CSTNode],
+            MaybeSentinel | RemovalSentinel | libcst.CSTNode,
         ]
 
         if inspect.isfunction(replacement):
@@ -1813,21 +1757,21 @@ class _ReplaceTransformer(libcst.CSTTransformer):
         self.node_lut: Dict[libcst.CSTNode, libcst.CSTNode] = {}
 
     def _node_translate(
-        self, node_or_sequence: Union[libcst.CSTNode, Sequence[libcst.CSTNode]]
-    ) -> Union[libcst.CSTNode, Sequence[libcst.CSTNode]]:
+        self, node_or_sequence: libcst.CSTNode | Sequence[libcst.CSTNode]
+    ) -> libcst.CSTNode | Sequence[libcst.CSTNode]:
         if isinstance(node_or_sequence, Sequence):
             return tuple(self.node_lut[node] for node in node_or_sequence)
         else:
             return self.node_lut[node_or_sequence]
 
     def _extraction_translate(
-        self, extracted: Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]]
-    ) -> Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]]:
+        self, extracted: Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]]
+    ) -> Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]]:
         return {key: self._node_translate(val) for key, val in extracted.items()}
 
     def on_leave(
         self, original_node: libcst.CSTNode, updated_node: libcst.CSTNode
-    ) -> Union[libcst.CSTNode, MaybeSentinel, RemovalSentinel]:
+    ) -> libcst.CSTNode | MaybeSentinel | RemovalSentinel:
         # Track original to updated node mapping for this node.
         self.node_lut[original_node] = updated_node
 
@@ -1855,25 +1799,20 @@ class _ReplaceTransformer(libcst.CSTTransformer):
 
 
 def replace(
-    tree: Union[MaybeSentinel, RemovalSentinel, libcst.CSTNode, meta.MetadataWrapper],
-    matcher: Union[BaseMatcherNode, MatchIfTrue[libcst.CSTNode], _BaseMetadataMatcher],
-    replacement: Union[
-        MaybeSentinel,
-        RemovalSentinel,
-        libcst.CSTNode,
-        Callable[
-            [
-                libcst.CSTNode,
-                Dict[str, Union[libcst.CSTNode, Sequence[libcst.CSTNode]]],
-            ],
-            Union[MaybeSentinel, RemovalSentinel, libcst.CSTNode],
-        ],
-    ],
+    tree: MaybeSentinel | RemovalSentinel | libcst.CSTNode | meta.MetadataWrapper,
+    matcher: BaseMatcherNode | MatchIfTrue[libcst.CSTNode] | _BaseMetadataMatcher,
+    replacement: (
+        MaybeSentinel
+        | RemovalSentinel
+        | libcst.CSTNode
+        | Callable[
+            [libcst.CSTNode, Dict[str, libcst.CSTNode | Sequence[libcst.CSTNode]]],
+            MaybeSentinel | RemovalSentinel | libcst.CSTNode,
+        ]
+    ),
     *,
-    metadata_resolver: Optional[
-        Union[libcst.MetadataDependent, libcst.MetadataWrapper]
-    ] = None,
-) -> Union[MaybeSentinel, RemovalSentinel, libcst.CSTNode]:
+    metadata_resolver: libcst.MetadataDependent | libcst.MetadataWrapper | None = None,
+) -> MaybeSentinel | RemovalSentinel | libcst.CSTNode:
     """
     Given an arbitrary node from a LibCST tree and an arbitrary matcher, iterates
     over that node and all children and replaces each node that matches the supplied

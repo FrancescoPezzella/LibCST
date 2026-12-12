@@ -5,8 +5,9 @@
 
 import json
 import subprocess
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, TypedDict
+from typing import Any, Dict, List, Tuple, TypedDict
 
 import libcst as cst
 from libcst._position import CodePosition, CodeRange
@@ -60,7 +61,7 @@ class TypeInferenceProvider(BatchableMetadataProvider[str]):
         cls,
         root_path: Path,
         paths: List[str],
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
         **kwargs: Any,
     ) -> Mapping[str, object]:
         params = ",".join(f"path='{root_path / path}'" for path in paths)
@@ -101,13 +102,13 @@ class TypeInferenceProvider(BatchableMetadataProvider[str]):
         if range in self.lookup:
             self.set_metadata(node, self.lookup.pop(range))
 
-    def visit_Name(self, node: cst.Name) -> Optional[bool]:
+    def visit_Name(self, node: cst.Name) -> bool | None:
         self._parse_metadata(node)
 
-    def visit_Attribute(self, node: cst.Attribute) -> Optional[bool]:
+    def visit_Attribute(self, node: cst.Attribute) -> bool | None:
         self._parse_metadata(node)
 
-    def visit_Call(self, node: cst.Call) -> Optional[bool]:
+    def visit_Call(self, node: cst.Call) -> bool | None:
         self._parse_metadata(node)
 
 

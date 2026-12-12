@@ -3,7 +3,6 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 from textwrap import dedent
-from typing import Optional
 
 import libcst as cst
 from libcst.testing.utils import UnitTest
@@ -121,7 +120,7 @@ class DeepReplaceTest(UnitTest):
             # a simple node find in the absence of official support.
             def __init__(self) -> None:
                 super().__init__()
-                self.node: Optional[cst.CSTNode] = None
+                self.node: cst.CSTNode | None = None
 
             def visit_SimpleString(self, node: cst.SimpleString) -> None:
                 self.node = node

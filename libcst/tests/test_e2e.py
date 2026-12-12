@@ -1,8 +1,9 @@
 import contextlib
 import os
+from collections.abc import Generator
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Dict, Generator
+from typing import Dict
 from unittest import TestCase
 
 from libcst import BaseExpression, Call, matchers as m, Name

@@ -5,21 +5,10 @@
 #
 
 import textwrap
+from collections.abc import Collection, Iterable, Mapping, MutableMapping, MutableSet
 from contextlib import ExitStack
 from types import MappingProxyType
-from typing import (
-    Any,
-    cast,
-    Collection,
-    Iterable,
-    Mapping,
-    MutableMapping,
-    MutableSet,
-    Optional,
-    Type,
-    TYPE_CHECKING,
-    TypeVar,
-)
+from typing import Any, cast, Type, TYPE_CHECKING, TypeVar
 
 from libcst._batched_visitor import BatchableCSTVisitor, visit_batched, VisitorMethod
 from libcst._exceptions import MetadataException
@@ -206,8 +195,8 @@ class MetadataWrapper:
     def visit_batched(
         self,
         visitors: Iterable[BatchableCSTVisitor],
-        before_visit: Optional[VisitorMethod] = None,
-        after_leave: Optional[VisitorMethod] = None,
+        before_visit: VisitorMethod | None = None,
+        after_leave: VisitorMethod | None = None,
     ) -> "CSTNode":
         """
         Convenience method to resolve metadata before performing a traversal over

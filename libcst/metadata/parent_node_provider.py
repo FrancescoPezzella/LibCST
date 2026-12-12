@@ -4,8 +4,6 @@
 # LICENSE file in the root directory of this source tree.
 
 
-from typing import Optional
-
 import libcst as cst
 from libcst.metadata.base_provider import BatchableMetadataProvider
 
@@ -22,5 +20,5 @@ class ParentNodeVisitor(cst.CSTVisitor):
 
 
 class ParentNodeProvider(BatchableMetadataProvider[cst.CSTNode]):
-    def visit_Module(self, node: cst.Module) -> Optional[bool]:
+    def visit_Module(self, node: cst.Module) -> bool | None:
         node.visit(ParentNodeVisitor(self))

@@ -8,7 +8,8 @@ from __future__ import annotations
 import argparse
 import inspect
 from abc import ABC, abstractmethod
-from typing import Dict, Generator, List, Tuple, Type, TypeVar
+from collections.abc import Generator
+from typing import Dict, List, Tuple, Type, TypeVar
 
 from libcst import CSTNode, Module
 from libcst.codemod._codemod import Codemod

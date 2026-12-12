@@ -5,10 +5,10 @@
 
 import inspect
 from collections import defaultdict
-from collections.abc import Sequence as ABCSequence
+from collections.abc import Iterator, Mapping, Sequence, Sequence as ABCSequence
 from dataclasses import dataclass, fields, replace
 from types import UnionType
-from typing import Dict, Iterator, List, Mapping, Sequence, Set, Type, Union
+from typing import Dict, List, Set, Type, Union
 
 import libcst as cst
 

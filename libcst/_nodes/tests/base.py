@@ -4,9 +4,10 @@
 # LICENSE file in the root directory of this source tree.
 
 import dataclasses
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable, List, Optional, Sequence, Type
+from typing import Any, List, Type
 from unittest.mock import patch
 
 import libcst as cst
@@ -30,7 +31,7 @@ class _NOOPVisitor(CSTTransformer):
 
 
 def _cst_node_equality_func(
-    a: cst.CSTNode, b: cst.CSTNode, msg: Optional[str] = None
+    a: cst.CSTNode, b: cst.CSTNode, msg: str | None = None
 ) -> None:
     """
     For use with addTypeEqualityFunc.
@@ -70,8 +71,8 @@ class CSTNodeTest(UnitTest):
         self,
         node: CSTNodeT,
         code: str,
-        parser: Optional[Callable[[str], CSTNodeT]] = None,
-        expected_position: Optional[CodeRange] = None,
+        parser: Callable[[str], CSTNodeT] | None = None,
+        expected_position: CodeRange | None = None,
     ) -> None:
         node.validate_types_deep()
         self.__assert_codegen(node, code, expected_position)
@@ -105,7 +106,7 @@ class CSTNodeTest(UnitTest):
         self,
         node: cst.CSTNode,
         expected: str,
-        expected_position: Optional[CodeRange] = None,
+        expected_position: CodeRange | None = None,
     ) -> None:
         """
         Verifies that the given node's `_codegen` method is correct.

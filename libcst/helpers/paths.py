@@ -4,9 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 
 import os
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Generator
 
 from libcst._types import StrPath
 

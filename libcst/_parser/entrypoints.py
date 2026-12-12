@@ -10,7 +10,6 @@ information
 """
 
 from functools import partial
-from typing import Union
 
 from libcst._nodes.base import CSTNode
 from libcst._nodes.expression import BaseExpression
@@ -24,7 +23,7 @@ _DEFAULT_PARTIAL_PARSER_CONFIG: PartialParserConfig = PartialParserConfig()
 
 def _parse(
     entrypoint: str,
-    source: Union[str, bytes],
+    source: str | bytes,
     config: PartialParserConfig,
     *,
     detect_trailing_newline: bool,
@@ -48,7 +47,7 @@ def _parse(
 
 
 def parse_module(
-    source: Union[str, bytes],  # the only entrypoint that accepts bytes
+    source: str | bytes,  # the only entrypoint that accepts bytes
     config: PartialParserConfig = _DEFAULT_PARTIAL_PARSER_CONFIG,
 ) -> Module:
     """
@@ -75,7 +74,7 @@ def parse_module(
 
 def parse_statement(
     source: str, config: PartialParserConfig = _DEFAULT_PARTIAL_PARSER_CONFIG
-) -> Union[SimpleStatementLine, BaseCompoundStatement]:
+) -> SimpleStatementLine | BaseCompoundStatement:
     """
     Accepts a statement followed by a trailing newline. If a trailing newline is not
     provided, one will be added. :func:`parse_statement` is provided mainly as a

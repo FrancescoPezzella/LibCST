@@ -4,7 +4,7 @@
 # LICENSE file in the root directory of this source tree.
 # pyre-unsafe
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from libcst._exceptions import ParserSyntaxError
 from libcst._parser.parso.python.token import PythonTokenTypes

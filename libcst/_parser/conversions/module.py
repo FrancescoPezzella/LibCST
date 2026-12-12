@@ -4,7 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 # pyre-unsafe
 
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from libcst._nodes.module import Module
 from libcst._nodes.whitespace import NEWLINE_RE

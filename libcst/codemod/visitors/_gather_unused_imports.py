@@ -4,7 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 #
 
-from typing import Collection, Iterable, Set, Tuple, Union
+from collections.abc import Collection, Iterable
+from typing import Set, Tuple
 
 import libcst as cst
 from libcst.codemod._context import CodemodContext
@@ -58,7 +59,7 @@ class GatherUnusedImportsVisitor(ContextAwareVisitor):
         #: Contains a set of (alias, parent_import) pairs that are not used
         #: in the module after visiting.
         self.unused_imports: Set[
-            Tuple[cst.ImportAlias, Union[cst.Import, cst.ImportFrom]]
+            Tuple[cst.ImportAlias, cst.Import | cst.ImportFrom]
         ] = set()
 
     def visit_Module(self, node: cst.Module) -> bool:
@@ -86,7 +87,7 @@ class GatherUnusedImportsVisitor(ContextAwareVisitor):
             self.handle_import(node)
         return False
 
-    def handle_import(self, node: Union[cst.Import, cst.ImportFrom]) -> None:
+    def handle_import(self, node: cst.Import | cst.ImportFrom) -> None:
         names = node.names
         assert not isinstance(names, cst.ImportStar)  # hello, type checker
 
@@ -98,8 +99,8 @@ class GatherUnusedImportsVisitor(ContextAwareVisitor):
 
     def filter_unused_imports(
         self,
-        candidates: Iterable[Tuple[cst.ImportAlias, Union[cst.Import, cst.ImportFrom]]],
-    ) -> Set[Tuple[cst.ImportAlias, Union[cst.Import, cst.ImportFrom]]]:
+        candidates: Iterable[Tuple[cst.ImportAlias, cst.Import | cst.ImportFrom]],
+    ) -> Set[Tuple[cst.ImportAlias, cst.Import | cst.ImportFrom]]:
         """
         Return the imports in ``candidates`` which are not used.
 

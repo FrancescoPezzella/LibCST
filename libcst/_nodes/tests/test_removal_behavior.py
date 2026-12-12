@@ -3,7 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from typing import Type, Union
+from typing import Type
 
 import libcst as cst
 from libcst import parse_module, RemovalSentinel
@@ -16,7 +16,7 @@ from libcst.testing.utils import data_provider
 class IfStatementRemovalVisitor(CSTTransformer):
     def on_leave(
         self, original_node: CSTNodeT, updated_node: CSTNodeT
-    ) -> Union[CSTNodeT, RemovalSentinel]:
+    ) -> CSTNodeT | RemovalSentinel:
         if isinstance(updated_node, cst.If):
             return cst.RemoveFromParent()
         else:
@@ -26,7 +26,7 @@ class IfStatementRemovalVisitor(CSTTransformer):
 class ContinueStatementRemovalVisitor(CSTTransformer):
     def on_leave(
         self, original_node: CSTNodeT, updated_node: CSTNodeT
-    ) -> Union[CSTNodeT, RemovalSentinel]:
+    ) -> CSTNodeT | RemovalSentinel:
         if isinstance(updated_node, cst.Continue):
             return cst.RemoveFromParent()
         else:
@@ -36,7 +36,7 @@ class ContinueStatementRemovalVisitor(CSTTransformer):
 class SpecificImportRemovalVisitor(CSTTransformer):
     def on_leave(
         self, original_node: CSTNodeT, updated_node: CSTNodeT
-    ) -> Union[cst.Import, cst.ImportFrom, CSTNodeT, RemovalSentinel]:
+    ) -> cst.Import | cst.ImportFrom | CSTNodeT | RemovalSentinel:
         if isinstance(updated_node, cst.Import):
             for alias in updated_node.names:
                 name = alias.name

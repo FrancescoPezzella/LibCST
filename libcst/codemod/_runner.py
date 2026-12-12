@@ -9,9 +9,10 @@ Provides everything needed to run a CodemodCommand.
 """
 
 import traceback
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional, Sequence, Union
+from typing import Union
 
 from libcst import parse_module, PartialParserConfig
 from libcst.codemod._codemod import Codemod
@@ -114,7 +115,7 @@ TransformResult = Union[
 
 
 def transform_module(
-    transformer: Codemod, code: str, *, python_version: Optional[str] = None
+    transformer: Codemod, code: str, *, python_version: str | None = None
 ) -> TransformResult:
     """
     Given a module as represented by a string and a :class:`~libcst.codemod.Codemod`

@@ -3,8 +3,9 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
+from collections.abc import Sequence
 from textwrap import dedent
-from typing import Optional, Sequence, Type
+from typing import Type
 
 from libcst import parse_module, PartialParserConfig
 from libcst.codemod._codemod import Codemod
@@ -75,9 +76,9 @@ class _CodemodTest:
         before: str,
         after: str,
         *args: object,
-        context_override: Optional[CodemodContext] = None,
-        python_version: Optional[str] = None,
-        expected_warnings: Optional[Sequence[str]] = None,
+        context_override: CodemodContext | None = None,
+        python_version: str | None = None,
+        expected_warnings: Sequence[str] | None = None,
         expected_skip: bool = False,
         **kwargs: object,
     ) -> None:

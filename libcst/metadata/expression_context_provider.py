@@ -4,8 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 
 
+from collections.abc import Sequence
 from enum import auto, Enum
-from typing import Optional, Sequence
 
 import libcst as cst
 from libcst.metadata.base_provider import BatchableMetadataProvider
@@ -95,7 +95,7 @@ class ExpressionContextVisitor(cst.CSTVisitor):
         self.provider.set_metadata(node, self.context)
         return False
 
-    def visit_AsName(self, node: cst.AsName) -> Optional[bool]:
+    def visit_AsName(self, node: cst.AsName) -> bool | None:
         node.name.visit(
             ExpressionContextVisitor(self.provider, ExpressionContext.STORE)
         )
@@ -153,16 +153,16 @@ class ExpressionContextVisitor(cst.CSTVisitor):
             slice.visit(ExpressionContextVisitor(self.provider, ExpressionContext.LOAD))
         return False
 
-    def visit_Tuple(self, node: cst.Tuple) -> Optional[bool]:
+    def visit_Tuple(self, node: cst.Tuple) -> bool | None:
         self.provider.set_metadata(node, self.context)
 
-    def visit_List(self, node: cst.List) -> Optional[bool]:
+    def visit_List(self, node: cst.List) -> bool | None:
         self.provider.set_metadata(node, self.context)
 
-    def visit_StarredElement(self, node: cst.StarredElement) -> Optional[bool]:
+    def visit_StarredElement(self, node: cst.StarredElement) -> bool | None:
         self.provider.set_metadata(node, self.context)
 
-    def visit_ClassDef(self, node: cst.ClassDef) -> Optional[bool]:
+    def visit_ClassDef(self, node: cst.ClassDef) -> bool | None:
         node.name.visit(
             ExpressionContextVisitor(self.provider, ExpressionContext.STORE)
         )
@@ -175,7 +175,7 @@ class ExpressionContextVisitor(cst.CSTVisitor):
             decorator.visit(self)
         return False
 
-    def visit_FunctionDef(self, node: cst.FunctionDef) -> Optional[bool]:
+    def visit_FunctionDef(self, node: cst.FunctionDef) -> bool | None:
         node.name.visit(
             ExpressionContextVisitor(self.provider, ExpressionContext.STORE)
         )
@@ -188,7 +188,7 @@ class ExpressionContextVisitor(cst.CSTVisitor):
             returns.visit(self)
         return False
 
-    def visit_Param(self, node: cst.Param) -> Optional[bool]:
+    def visit_Param(self, node: cst.Param) -> bool | None:
         node.name.visit(
             ExpressionContextVisitor(self.provider, ExpressionContext.STORE)
         )
@@ -219,5 +219,5 @@ class ExpressionContextProvider(BatchableMetadataProvider[ExpressionContext]):
     :attr:`ExpressionContext.LOAD` and :attr:`ExpressionContext.DEL` are provided.
     """
 
-    def visit_Module(self, node: cst.Module) -> Optional[bool]:
+    def visit_Module(self, node: cst.Module) -> bool | None:
         node.visit(ExpressionContextVisitor(self, ExpressionContext.LOAD))

@@ -5,7 +5,7 @@
 
 
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from typing import Tuple
 
 from libcst._add_slots import add_slots
 from libcst._parser.parso.python.token import TokenType
@@ -24,4 +24,4 @@ class Token:
     whitespace_before: WhitespaceState
     whitespace_after: WhitespaceState
     # The relative indent this token adds.
-    relative_indent: Optional[str]
+    relative_indent: str | None

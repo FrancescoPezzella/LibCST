@@ -5,9 +5,11 @@
 
 
 import re
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Iterator, List, Optional, Pattern
+from re import Pattern
+from typing import List
 
 from libcst._add_slots import add_slots
 from libcst._nodes.base import CSTNode
@@ -96,8 +98,8 @@ class PositionProvidingCodegenState(WhitespaceInclusivePositionProvidingCodegenS
         self,
         node: CSTNode,
         *,
-        start_node: Optional[CSTNode] = None,
-        end_node: Optional[CSTNode] = None,
+        start_node: CSTNode | None = None,
+        end_node: CSTNode | None = None,
     ) -> Iterator[None]:
         start = CodePosition(self.line, self.column)
         try:

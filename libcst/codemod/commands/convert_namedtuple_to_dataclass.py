@@ -3,7 +3,8 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
-from typing import List, Optional, Sequence
+from collections.abc import Sequence
+from typing import List
 
 import libcst as cst
 from libcst.codemod import VisitorBasedCodemodCommand
@@ -39,7 +40,7 @@ class ConvertNamedTupleToDataclassCommand(VisitorBasedCodemodCommand):
         self, original_node: cst.ClassDef, updated_node: cst.ClassDef
     ) -> cst.ClassDef:
         new_bases: List[cst.Arg] = []
-        namedtuple_base: Optional[cst.Arg] = None
+        namedtuple_base: cst.Arg | None = None
 
         # Need to examine the original node's bases since they are directly tied to import metadata
         for base_class in original_node.bases:

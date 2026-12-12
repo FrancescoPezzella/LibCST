@@ -3,8 +3,9 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import cast, Optional, Sequence, TYPE_CHECKING, TypeVar, Union
+from typing import cast, TYPE_CHECKING, TypeVar
 
 from libcst._add_slots import add_slots
 from libcst._nodes.base import CSTNode
@@ -39,7 +40,7 @@ class Module(CSTNode):
     """
 
     #: A list of zero or more statements that make up this module.
-    body: Sequence[Union[SimpleStatementLine, BaseCompoundStatement]]
+    body: Sequence[SimpleStatementLine | BaseCompoundStatement]
 
     #: Normally any whitespace/comments are assigned to the next node visited, but
     #: :class:`Module` is a special case, and comments at the top of the file tend
@@ -158,7 +159,7 @@ class Module(CSTNode):
             default_newline=self.default_newline,
         )
 
-    def get_docstring(self, clean: bool = True) -> Optional[str]:
+    def get_docstring(self, clean: bool = True) -> str | None:
         """
         Returns a :func:`inspect.cleandoc` cleaned docstring if the docstring is available, ``None`` otherwise.
         """

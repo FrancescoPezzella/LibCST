@@ -4,7 +4,6 @@
 # LICENSE file in the root directory of this source tree.
 
 from dataclasses import dataclass, replace
-from typing import Optional
 
 from libcst.helpers import get_absolute_module_from_package
 
@@ -14,8 +13,8 @@ class ImportItem:
     """Representation of individual import items for codemods."""
 
     module_name: str
-    obj_name: Optional[str] = None
-    alias: Optional[str] = None
+    obj_name: str | None = None
+    alias: str | None = None
     relative: int = 0
 
     def __post_init__(self) -> None:
@@ -31,7 +30,7 @@ class ImportItem:
     def module(self) -> str:
         return "." * self.relative + self.module_name
 
-    def resolve_relative(self, package_name: Optional[str]) -> "ImportItem":
+    def resolve_relative(self, package_name: str | None) -> "ImportItem":
         """Return an ImportItem with an absolute module name if possible."""
         mod = self
         # `import ..a` -> `from .. import a`

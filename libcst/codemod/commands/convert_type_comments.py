@@ -8,7 +8,8 @@ import ast
 import builtins
 import dataclasses
 import functools
-from typing import cast, Dict, List, Optional, Sequence, Set, Tuple, Union
+from collections.abc import Sequence
+from typing import cast, Dict, List, Optional, Set, Tuple, Union
 
 import libcst as cst
 import libcst.matchers as m
@@ -40,8 +41,8 @@ def _ast_for_statement(node: cst.CSTNode) -> ast.stmt:
 
 
 def _parse_type_comment(
-    type_comment: Optional[str],
-) -> Optional[ast.expr]:
+    type_comment: str | None,
+) -> ast.expr | None:
     """
     Attempt to parse a type comment. If it is None or if it fails to parse,
     return None.
@@ -56,12 +57,12 @@ def _parse_type_comment(
 
 def _annotation_for_statement(
     node: cst.CSTNode,
-) -> Optional[ast.expr]:
+) -> ast.expr | None:
     return _parse_type_comment(_ast_for_statement(node).type_comment)
 
 
 def _parse_func_type_comment(
-    func_type_comment: Optional[str],
+    func_type_comment: str | None,
 ) -> Optional["ast.FunctionType"]:
     if func_type_comment is None:
         return None
@@ -100,7 +101,7 @@ def _convert_annotation(
     return cst.Annotation(annotation=cst.SimpleString(f'"{raw}"'))
 
 
-def _is_type_comment(comment: Optional[cst.Comment]) -> bool:
+def _is_type_comment(comment: cst.Comment | None) -> bool:
     """
     Determine whether a comment is a type comment.
 
@@ -119,7 +120,7 @@ def _is_type_comment(comment: Optional[cst.Comment]) -> bool:
     return True
 
 
-def _strip_type_comment(comment: Optional[cst.Comment]) -> Optional[cst.Comment]:
+def _strip_type_comment(comment: cst.Comment | None) -> cst.Comment | None:
     """
     Remove the type comment while keeping any following comments.
     """
@@ -253,11 +254,7 @@ def convert_Assign(
     node: cst.Assign,
     annotation: ast.expr,
     quote_annotations: bool,
-) -> Union[
-    _FailedToApplyAnnotation,
-    cst.AnnAssign,
-    List[Union[cst.AnnAssign, cst.Assign]],
-]:
+) -> _FailedToApplyAnnotation | cst.AnnAssign | List[cst.AnnAssign | cst.Assign]:
     # zip the type and target information tother. If there are mismatched
     # arities, this is a PEP 484 violation (technically we could use
     # logic beyond the PEP to recover some cases as typing.Tuple, but this
@@ -306,8 +303,8 @@ def convert_Assign(
 
 @dataclasses.dataclass(frozen=True)
 class FunctionTypeInfo:
-    arguments: Dict[str, Optional[str]]
-    returns: Optional[str]
+    arguments: Dict[str, str | None]
+    returns: str | None
 
     def is_empty(self) -> bool:
         return self.returns is None and self.arguments == {}
@@ -509,7 +506,7 @@ class ConvertTypeComments(VisitorBasedCodemodCommand):
         self,
         original_node: cst.SimpleStatementLine,
         updated_node: cst.SimpleStatementLine,
-    ) -> Union[cst.SimpleStatementLine, cst.FlattenSentinel]:
+    ) -> cst.SimpleStatementLine | cst.FlattenSentinel:
         """
         Convert any SimpleStatementLine containing an Assign with a
         type comment into a one that uses a PEP 526 AnnAssign.
@@ -582,7 +579,7 @@ class ConvertTypeComments(VisitorBasedCodemodCommand):
         self,
         original_node: cst.For,
         updated_node: cst.For,
-    ) -> Union[cst.For, cst.FlattenSentinel]:
+    ) -> cst.For | cst.FlattenSentinel:
         """
         Convert a For with a type hint on the bound variable(s) to
         use type declarations.
@@ -624,7 +621,7 @@ class ConvertTypeComments(VisitorBasedCodemodCommand):
         self,
         original_node: cst.With,
         updated_node: cst.With,
-    ) -> Union[cst.With, cst.FlattenSentinel]:
+    ) -> cst.With | cst.FlattenSentinel:
         """
         Convert a With with a type hint on the bound variable(s) to
         use type declarations.
@@ -738,7 +735,7 @@ class ConvertTypeComments(VisitorBasedCodemodCommand):
         self,
         original_node: cst.TrailingWhitespace,
         updated_node: cst.TrailingWhitespace,
-    ) -> Union[cst.TrailingWhitespace]:
+    ) -> cst.TrailingWhitespace:
         "Aggressively remove type comments when in header if we extracted types."
         if self.aggressively_strip_type_comments and _is_type_comment(
             updated_node.comment
@@ -751,7 +748,7 @@ class ConvertTypeComments(VisitorBasedCodemodCommand):
         self,
         original_node: cst.EmptyLine,
         updated_node: cst.EmptyLine,
-    ) -> Union[cst.EmptyLine, cst.RemovalSentinel]:
+    ) -> cst.EmptyLine | cst.RemovalSentinel:
         "Aggressively remove type comments when in header if we extracted types."
         if self.aggressively_strip_type_comments and _is_type_comment(
             updated_node.comment

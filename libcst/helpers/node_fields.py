@@ -12,7 +12,7 @@ from libcst import IndentedBlock, Module
 from libcst._nodes.deep_equals import deep_equals
 
 if TYPE_CHECKING:
-    from typing import Sequence
+    from collections.abc import Sequence
 
     from libcst import CSTNode
 

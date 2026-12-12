@@ -3,7 +3,8 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from typing import List, Optional, Sequence, Tuple, Union
+from collections.abc import Sequence
+from typing import List, Tuple
 
 from libcst import CSTLogicError, ParserSyntaxError
 from libcst._nodes.whitespace import (
@@ -52,7 +53,7 @@ def parse_empty_lines(
     config: BaseWhitespaceParserConfig,
     state: State,
     *,
-    override_absolute_indent: Optional[str] = None,
+    override_absolute_indent: str | None = None,
 ) -> Sequence[EmptyLine]:
     # If override_absolute_indent is true, then we need to parse all lines up
     # to and including the last line that is indented at our level. These all
@@ -117,7 +118,7 @@ def parse_trailing_whitespace(
 
 def parse_parenthesizable_whitespace(
     config: BaseWhitespaceParserConfig, state: State
-) -> Union[SimpleWhitespace, ParenthesizedWhitespace]:
+) -> SimpleWhitespace | ParenthesizedWhitespace:
     if state.is_parenthesized:
         # First, try parenthesized (don't need speculation because it either
         # parses or doesn't modify state).
@@ -136,8 +137,8 @@ def _parse_empty_line(
     config: BaseWhitespaceParserConfig,
     state: State,
     *,
-    override_absolute_indent: Optional[str] = None,
-) -> Optional[EmptyLine]:
+    override_absolute_indent: str | None = None,
+) -> EmptyLine | None:
     # begin speculative parsing
     speculative_state = State(
         state.line, state.column, state.absolute_indent, state.is_parenthesized
@@ -166,7 +167,7 @@ def _parse_indent(
     config: BaseWhitespaceParserConfig,
     state: State,
     *,
-    override_absolute_indent: Optional[str] = None,
+    override_absolute_indent: str | None = None,
 ) -> bool:
     """
     Returns True if indentation was found, otherwise False.
@@ -190,9 +191,7 @@ def _parse_indent(
     return False
 
 
-def _parse_comment(
-    config: BaseWhitespaceParserConfig, state: State
-) -> Optional[Comment]:
+def _parse_comment(config: BaseWhitespaceParserConfig, state: State) -> Comment | None:
     comment_match = COMMENT_RE.match(config.lines[state.line - 1], state.column)
     if comment_match is None:
         return None
@@ -201,9 +200,7 @@ def _parse_comment(
     return Comment(comment)
 
 
-def _parse_newline(
-    config: BaseWhitespaceParserConfig, state: State
-) -> Optional[Newline]:
+def _parse_newline(config: BaseWhitespaceParserConfig, state: State) -> Newline | None:
     # begin speculative parsing
     line_str = config.lines[state.line - 1]
     newline_match = NEWLINE_RE.match(line_str, state.column)
@@ -234,7 +231,7 @@ def _parse_newline(
 
 def _parse_trailing_whitespace(
     config: BaseWhitespaceParserConfig, state: State
-) -> Optional[TrailingWhitespace]:
+) -> TrailingWhitespace | None:
     # Begin speculative parsing
     speculative_state = State(
         state.line, state.column, state.absolute_indent, state.is_parenthesized
@@ -254,7 +251,7 @@ def _parse_trailing_whitespace(
 
 def _parse_parenthesized_whitespace(
     config: BaseWhitespaceParserConfig, state: State
-) -> Optional[ParenthesizedWhitespace]:
+) -> ParenthesizedWhitespace | None:
     first_line = _parse_trailing_whitespace(config, state)
     if first_line is None:
         # Speculative parsing failed

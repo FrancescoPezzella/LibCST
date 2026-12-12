@@ -3,20 +3,10 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+from collections.abc import Mapping, MutableMapping
 from pathlib import Path
 from types import MappingProxyType
-from typing import (
-    Generic,
-    List,
-    Mapping,
-    MutableMapping,
-    Optional,
-    Protocol,
-    Type,
-    TYPE_CHECKING,
-    TypeVar,
-    Union,
-)
+from typing import Generic, List, Protocol, Type, TYPE_CHECKING, TypeVar, Union
 
 from libcst._batched_visitor import BatchableCSTVisitor
 from libcst._metadata_dependent import (
@@ -46,7 +36,7 @@ class GenCacheMethod(Protocol):
         root_path: Path,
         paths: List[str],
         *,
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
         use_pyproject_toml: bool = False,
     ) -> Mapping[str, object]: ...
 
@@ -70,11 +60,11 @@ class BaseMetadataProvider(MetadataDependent, Generic[_ProvidedMetadataT]):
     #: Implement gen_cache to indicate the metadata provider depends on cache from external
     #: system. This function will be called by :class:`~libcst.metadata.FullRepoManager`
     #: to compute required cache object per file path.
-    gen_cache: Optional[GenCacheMethod] = None
+    gen_cache: GenCacheMethod | None = None
 
     def __init__(self, cache: object = None) -> None:
         super().__init__()
-        self._computed: MutableMapping["CSTNode", MaybeLazyMetadataT] = {}
+        self._computed: MutableMapping[CSTNode, MaybeLazyMetadataT] = {}
         if self.gen_cache and cache is None:
             # The metadata provider implementation is responsible to store and use cache.
             raise ValueError(
@@ -116,9 +106,7 @@ class BaseMetadataProvider(MetadataDependent, Generic[_ProvidedMetadataT]):
         self,
         key: Type["BaseMetadataProvider[_MetadataT]"],
         node: "CSTNode",
-        default: Union[
-            MaybeLazyMetadataT, Type[_UNDEFINED_DEFAULT]
-        ] = _UNDEFINED_DEFAULT,
+        default: MaybeLazyMetadataT | Type[_UNDEFINED_DEFAULT] = _UNDEFINED_DEFAULT,
     ) -> _MetadataT:
         """
         The same method as :func:`~libcst.MetadataDependent.get_metadata` except

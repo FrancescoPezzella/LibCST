@@ -7,6 +7,7 @@
 import re
 from abc import ABC, abstractmethod
 from ast import literal_eval
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import auto, Enum
@@ -15,7 +16,7 @@ from tokenize import (
     Imagnumber as IMAGNUMBER_RE,
     Intnumber as INTNUMBER_RE,
 )
-from typing import Callable, Generator, Literal, Optional, Sequence, Union
+from typing import Literal, Optional, Union
 
 from libcst import CSTLogicError
 
@@ -699,7 +700,7 @@ class SimpleString(_BasePrefixedString):
             state.add_token(self.value)
 
     @property
-    def evaluated_value(self) -> Union[str, bytes]:
+    def evaluated_value(self) -> str | bytes:
         """
         Return an :func:`ast.literal_eval` evaluated str of :py:attr:`value`.
         """
@@ -765,11 +766,11 @@ class FormattedStringExpression(BaseFormattedStringContent):
     expression: BaseExpression
 
     #: An optional conversion specifier, such as ``!s``, ``!r`` or ``!a``.
-    conversion: Optional[str] = None
+    conversion: str | None = None
 
     #: An optional format specifier following the `format specification mini-language
     #: <https://docs.python.org/3/library/string.html#formatspec>`_.
-    format_spec: Optional[Sequence[BaseFormattedStringContent]] = None
+    format_spec: Sequence[BaseFormattedStringContent] | None = None
 
     #: Whitespace after the opening curly brace (``{``), but before the ``expression``.
     whitespace_before_expression: BaseParenthesizableWhitespace = (
@@ -786,7 +787,7 @@ class FormattedStringExpression(BaseFormattedStringContent):
     #: Equal sign for formatted string expression uses self-documenting expressions,
     #: such as ``f"{x=}"``. See the `Python 3.8 release notes
     #: <https://docs.python.org/3/whatsnew/3.8.html#f-strings-support-for-self-documenting-expressions-and-debugging>`_.
-    equal: Optional[AssignEqual] = None
+    equal: AssignEqual | None = None
 
     def _validate(self) -> None:
         if self.conversion is not None and self.conversion not in ("s", "r", "a"):
@@ -1014,11 +1015,11 @@ class TemplatedStringExpression(BaseTemplatedStringContent):
     expression: BaseExpression
 
     #: An optional conversion specifier, such as ``!s``, ``!r`` or ``!a``.
-    conversion: Optional[str] = None
+    conversion: str | None = None
 
     #: An optional format specifier following the `format specification mini-language
     #: <https://docs.python.org/3/library/string.html#formatspec>`_.
-    format_spec: Optional[Sequence[BaseTemplatedStringContent]] = None
+    format_spec: Sequence[BaseTemplatedStringContent] | None = None
 
     #: Whitespace after the opening curly brace (``{``), but before the ``expression``.
     whitespace_before_expression: BaseParenthesizableWhitespace = (
@@ -1035,7 +1036,7 @@ class TemplatedStringExpression(BaseTemplatedStringContent):
     #: Equal sign for Templated string expression uses self-documenting expressions,
     #: such as ``f"{x=}"``. See the `Python 3.8 release notes
     #: <https://docs.python.org/3/whatsnew/3.8.html#f-strings-support-for-self-documenting-expressions-and-debugging>`_.
-    equal: Optional[AssignEqual] = None
+    equal: AssignEqual | None = None
 
     def _validate(self) -> None:
         if self.conversion is not None and self.conversion not in ("s", "r", "a"):
@@ -1220,7 +1221,7 @@ class ConcatenatedString(BaseString):
     """
 
     #: String on the left of the concatenation.
-    left: Union[SimpleString, FormattedString]
+    left: SimpleString | FormattedString
 
     #: String on the right of the concatenation.
     right: Union[SimpleString, FormattedString, "ConcatenatedString"]
@@ -1281,7 +1282,7 @@ class ConcatenatedString(BaseString):
             self.right._codegen(state)
 
     @property
-    def evaluated_value(self) -> Union[str, bytes, None]:
+    def evaluated_value(self) -> str | bytes | None:
         """
         Return an :func:`ast.literal_eval` evaluated str of recursively concatenated :py:attr:`left` and :py:attr:`right`
         if and only if both :py:attr:`left` and :py:attr:`right` are composed by :class:`SimpleString` or :class:`ConcatenatedString`
@@ -1696,10 +1697,10 @@ class Index(BaseSlice):
 
     #: An optional string with an asterisk appearing before the name. This is
     #: expanded into variable number of positional arguments. See PEP-646
-    star: Optional[Literal["*"]] = None
+    star: Literal["*"] | None = None
 
     #: Whitespace after the ``star`` (if it exists), but before the ``value``.
-    whitespace_after_star: Optional[BaseParenthesizableWhitespace] = None
+    whitespace_after_star: BaseParenthesizableWhitespace | None = None
 
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "Index":
         return Index(
@@ -1731,19 +1732,19 @@ class Slice(BaseSlice):
     """
 
     #: The lower bound in the slice, if present
-    lower: Optional[BaseExpression]
+    lower: BaseExpression | None
 
     #: The upper bound in the slice, if present
-    upper: Optional[BaseExpression]
+    upper: BaseExpression | None
 
     #: The step in the slice, if present
-    step: Optional[BaseExpression] = None
+    step: BaseExpression | None = None
 
     #: The first slice operator
     first_colon: Colon = Colon.field()
 
     #: The second slice operator, usually omitted
-    second_colon: Union[Colon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    second_colon: Colon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "Slice":
         return Slice(
@@ -1789,7 +1790,7 @@ class SubscriptElement(CSTNode):
     slice: BaseSlice
 
     #: A separating comma, with any whitespace it owns.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "SubscriptElement":
         return SubscriptElement(
@@ -1896,7 +1897,7 @@ class Annotation(CSTNode):
     #: colon or arrow.
     annotation: BaseExpression
 
-    whitespace_before_indicator: Union[BaseParenthesizableWhitespace, MaybeSentinel] = (
+    whitespace_before_indicator: BaseParenthesizableWhitespace | MaybeSentinel = (
         MaybeSentinel.DEFAULT
     )
     whitespace_after_indicator: BaseParenthesizableWhitespace = SimpleWhitespace.field(
@@ -1921,7 +1922,7 @@ class Annotation(CSTNode):
         )
 
     def _codegen_impl(
-        self, state: CodegenState, default_indicator: Optional[str] = None
+        self, state: CodegenState, default_indicator: str | None = None
     ) -> None:
         # First, figure out the indicator which tells us default whitespace.
         if default_indicator is None:
@@ -1984,7 +1985,7 @@ class ParamSlash(CSTNode):
 
     #: Optional comma that comes after the slash. This comma doesn't own the whitespace
     #: between ``/`` and ``,``.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Whitespace after the ``/`` character. This is captured here in case there is a
     #: comma.
@@ -2022,21 +2023,21 @@ class Param(CSTNode):
 
     #: Any optional :class:`Annotation`. These annotations are usually used as type
     #: hints.
-    annotation: Optional[Annotation] = None
+    annotation: Annotation | None = None
 
     #: The equal sign used to denote assignment if there is a default.
-    equal: Union[AssignEqual, MaybeSentinel] = MaybeSentinel.DEFAULT
+    equal: AssignEqual | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Any optional default value, used when the argument is not supplied.
-    default: Optional[BaseExpression] = None
+    default: BaseExpression | None = None
 
     #: A trailing comma. If one is not provided, :class:`MaybeSentinel` will be
     #: replaced with a comma only if a comma is required.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Zero, one, or two asterisks appearing before name for :class:`Param`'s
     #: ``star_arg`` and ``star_kwarg``.
-    star: Union[str, MaybeSentinel] = MaybeSentinel.DEFAULT
+    star: str | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: The whitespace before ``name``. It will appear after ``star`` when a star
     #: exists.
@@ -2072,7 +2073,7 @@ class Param(CSTNode):
     def _codegen_impl(
         self,
         state: CodegenState,
-        default_star: Optional[str] = None,
+        default_star: str | None = None,
         default_comma: bool = False,
     ) -> None:
         with state.record_syntactic_position(self):
@@ -2121,13 +2122,13 @@ class Parameters(CSTNode):
 
     # Optional parameter that captures unspecified positional arguments or a sentinel
     # star that dictates parameters following are kwonly args.
-    star_arg: Union[Param, ParamStar, MaybeSentinel] = MaybeSentinel.DEFAULT
+    star_arg: Param | ParamStar | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Keyword-only params that may or may not have defaults.
     kwonly_params: Sequence[Param] = ()
 
     #: Optional parameter that captures unspecified kwargs.
-    star_kwarg: Optional[Param] = None
+    star_kwarg: Param | None = None
 
     #: Positional-only parameters, with or without defaults. Positional-only
     #: parameters with defaults must all be after those without defaults.
@@ -2135,7 +2136,7 @@ class Parameters(CSTNode):
 
     #: Optional sentinel that dictates parameters preceeding are positional-only
     #: args.
-    posonly_ind: Union[ParamSlash, MaybeSentinel] = MaybeSentinel.DEFAULT
+    posonly_ind: ParamSlash | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate_stars_sequence(self, vals: Sequence[Param], *, section: str) -> None:
         if len(vals) == 0:
@@ -2350,7 +2351,7 @@ class Lambda(BaseExpression):
     rpar: Sequence[RightParen] = ()
 
     #: Whitespace after the lambda keyword, but before any argument or the colon.
-    whitespace_after_lambda: Union[BaseParenthesizableWhitespace, MaybeSentinel] = (
+    whitespace_after_lambda: BaseParenthesizableWhitespace | MaybeSentinel = (
         MaybeSentinel.DEFAULT
     )
 
@@ -2442,13 +2443,13 @@ class Arg(CSTNode):
     value: BaseExpression
 
     #: Optional keyword for the argument.
-    keyword: Optional[Name] = None
+    keyword: Name | None = None
 
     #: The equal sign used to denote assignment if there is a keyword.
-    equal: Union[AssignEqual, MaybeSentinel] = MaybeSentinel.DEFAULT
+    equal: AssignEqual | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Any trailing comma.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: A string with zero, one, or two asterisks appearing before the name. These are
     #: expanded into variable number of positional or keyword arguments.
@@ -2543,7 +2544,7 @@ class _BaseExpressionWithArgs(BaseExpression, ABC):
 
     def _check_starred_or_keywords(
         self, arg: Arg
-    ) -> Optional[Callable[[Arg], Callable[[Arg], None]]]:
+    ) -> Callable[[Arg], Callable[[Arg], None]] | None:
         """
         Validates that we only have a mix of "*arg" expansion and "keyword=arg".
         """
@@ -2568,7 +2569,7 @@ class _BaseExpressionWithArgs(BaseExpression, ABC):
 
     def _check_positional(
         self, arg: Arg
-    ) -> Optional[Callable[[Arg], Callable[[Arg], Callable[[Arg], None]]]]:
+    ) -> Callable[[Arg], Callable[[Arg], Callable[[Arg], None]]] | None:
         """
         Validates that we only have a mix of positional args and "*arg" expansion.
         """
@@ -2850,7 +2851,7 @@ class From(CSTNode):
     item: BaseExpression
 
     #: The whitespace at the very start of this node.
-    whitespace_before_from: Union[BaseParenthesizableWhitespace, MaybeSentinel] = (
+    whitespace_before_from: BaseParenthesizableWhitespace | MaybeSentinel = (
         MaybeSentinel.DEFAULT
     )
 
@@ -2904,14 +2905,14 @@ class Yield(BaseExpression):
 
     #: The value yielded from the generator, in the case of a :class:`From` clause, a
     #: sub-generator to iterate over.
-    value: Optional[Union[BaseExpression, From]] = None
+    value: BaseExpression | From | None = None
 
     lpar: Sequence[LeftParen] = ()
     #: Sequence of parenthesis for precedence dictation.
     rpar: Sequence[RightParen] = ()
 
     #: Whitespace after the ``yield`` keyword, but before the ``value``.
-    whitespace_after_yield: Union[BaseParenthesizableWhitespace, MaybeSentinel] = (
+    whitespace_after_yield: BaseParenthesizableWhitespace | MaybeSentinel = (
         MaybeSentinel.DEFAULT
     )
 
@@ -2971,7 +2972,7 @@ class _BaseElementImpl(CSTNode, ABC):
     __slots__ = ()
 
     value: BaseExpression
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _codegen_comma(
         self,
@@ -3031,7 +3032,7 @@ class Element(BaseElement):
     value: BaseExpression
 
     #: A trailing comma. By default, we'll only insert a comma if one is required.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "Element":
         return Element(
@@ -3066,7 +3067,7 @@ class DictElement(BaseDictElement):
     value: BaseExpression
 
     #: A trailing comma. By default, we'll only insert a comma if one is required.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Whitespace after the key, but before the colon in ``key : value``.
     whitespace_before_colon: BaseParenthesizableWhitespace = SimpleWhitespace.field("")
@@ -3128,7 +3129,7 @@ class StarredElement(BaseElement, BaseExpression, _BaseParenthesizedNode):
     value: BaseExpression
 
     #: A trailing comma. By default, we'll only insert a comma if one is required.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Parenthesis at the beginning of the node, before the leading asterisk.
     lpar: Sequence[LeftParen] = ()
@@ -3180,7 +3181,7 @@ class StarredDictElement(BaseDictElement):
     value: BaseExpression
 
     #: A trailing comma. By default, we'll only insert a comma if one is required.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Whitespace between the leading asterisks and the value expression.
     whitespace_before_value: BaseParenthesizableWhitespace = SimpleWhitespace.field("")
@@ -3598,7 +3599,7 @@ class CompFor(CSTNode):
     inner_for_in: Optional["CompFor"] = None
 
     #: An optional async modifier that appears before the ``for`` keyword.
-    asynchronous: Optional[Asynchronous] = None
+    asynchronous: Asynchronous | None = None
 
     #: Whitespace that appears at the beginning of this node, before the ``for`` and
     #: ``async`` keywords.

@@ -4,8 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 
 import re
+from collections.abc import Generator, Sequence
 from dataclasses import dataclass, fields
-from typing import Generator, List, Optional, Sequence, Set, Tuple, Type, Union
+from typing import List, Set, Tuple, Type
 
 import libcst as cst
 from libcst import CSTLogicError, ensure_type, parse_expression
@@ -65,7 +66,7 @@ class NormalizeUnions(cst.CSTTransformer):
 
     def leave_BinaryOperation(
         self, original_node: cst.BinaryOperation, updated_node: cst.BinaryOperation
-    ) -> Union[cst.BinaryOperation, cst.Subscript]:
+    ) -> cst.BinaryOperation | cst.Subscript:
         if not updated_node.operator.deep_equals(cst.BitOr()):
             return updated_node
 
@@ -133,13 +134,13 @@ class CleanseFullTypeNames(cst.CSTTransformer):
 
     def leave_Attribute(
         self, original_node: cst.Attribute, updated_node: cst.Attribute
-    ) -> Union[cst.Attribute, cst.Name]:
+    ) -> cst.Attribute | cst.Name:
         # Unwrap all attributes, so things like libcst.x.y.Name becomes Name
         return updated_node.attr
 
     def leave_Name(
         self, original_node: cst.Name, updated_node: cst.Name
-    ) -> Union[cst.Name, cst.SimpleString]:
+    ) -> cst.Name | cst.SimpleString:
         value = updated_node.value
         if value == "NoneType":
             # This is special-cased in typing, un-special case it.
@@ -152,7 +153,7 @@ class CleanseFullTypeNames(cst.CSTTransformer):
 
     def leave_SubscriptElement(
         self, original_node: cst.SubscriptElement, updated_node: cst.SubscriptElement
-    ) -> Union[cst.SubscriptElement, cst.RemovalSentinel]:
+    ) -> cst.SubscriptElement | cst.RemovalSentinel:
         slc = updated_node.slice
         if isinstance(slc, cst.Index):
             val = slc.value
@@ -170,7 +171,7 @@ class RemoveTypesFromGeneric(cst.CSTTransformer):
 
     def leave_SubscriptElement(
         self, original_node: cst.SubscriptElement, updated_node: cst.SubscriptElement
-    ) -> Union[cst.SubscriptElement, cst.RemovalSentinel]:
+    ) -> cst.SubscriptElement | cst.RemovalSentinel:
         slc = updated_node.slice
         if isinstance(slc, cst.Index):
             val = slc.value
@@ -196,7 +197,7 @@ def _remove_types(
 class MatcherClassToLibCSTClass(cst.CSTTransformer):
     def leave_SimpleString(
         self, original_node: cst.SimpleString, updated_node: cst.SimpleString
-    ) -> Union[cst.SimpleString, cst.Attribute]:
+    ) -> cst.SimpleString | cst.Attribute:
         value = updated_node.evaluated_value
         if value in CST_DIR:
             return cst.Attribute(cst.Name("cst"), cst.Name(value))
@@ -364,7 +365,7 @@ class Field:
     aliases: List[Alias]
 
 
-def _get_raw_name(node: cst.CSTNode) -> Optional[str]:
+def _get_raw_name(node: cst.CSTNode) -> str | None:
     if isinstance(node, cst.Name):
         return node.value
     elif isinstance(node, cst.SimpleString):
@@ -379,7 +380,7 @@ def _get_raw_name(node: cst.CSTNode) -> Optional[str]:
         return None
 
 
-def _get_alias_name(node: cst.CSTNode) -> Optional[str]:
+def _get_alias_name(node: cst.CSTNode) -> str | None:
     if isinstance(node, (cst.Name, cst.SimpleString)):
         return f"{_get_raw_name(node)}MatchType"
     elif isinstance(node, cst.Subscript):
@@ -393,7 +394,7 @@ def _get_alias_name(node: cst.CSTNode) -> Optional[str]:
 
 
 def _wrap_clean_type(
-    aliases: List[Alias], name: Optional[str], value: cst.Subscript
+    aliases: List[Alias], name: str | None, value: cst.Subscript
 ) -> cst.BaseExpression:
     if name is not None:
         # We created an alias, lets use that, wrapping the alias in a do not care.

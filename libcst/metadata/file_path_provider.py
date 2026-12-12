@@ -3,8 +3,9 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, List, Mapping, Optional
+from typing import Any, List
 
 import libcst as cst
 from libcst.metadata.base_provider import BatchableMetadataProvider
@@ -50,6 +51,6 @@ class FilePathProvider(BatchableMetadataProvider[Path]):
         super().__init__(cache)
         self.path: Path = cache
 
-    def visit_Module(self, node: cst.Module) -> Optional[bool]:
+    def visit_Module(self, node: cst.Module) -> bool | None:
         self.set_metadata(node, self.path)
         return False

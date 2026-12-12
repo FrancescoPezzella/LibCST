@@ -3,7 +3,8 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
-from typing import Dict, Sequence, Union
+from collections.abc import Sequence
+from typing import Dict
 
 import libcst as cst
 import libcst.matchers as m
@@ -15,7 +16,7 @@ class MatchersReplaceTest(UnitTest):
     def test_replace_sentinel(self) -> None:
         def _swap_bools(
             node: cst.CSTNode,
-            extraction: Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]],
+            extraction: Dict[str, cst.CSTNode | Sequence[cst.CSTNode]],
         ) -> cst.CSTNode:
             return cst.Name(
                 "True" if cst.ensure_type(node, cst.Name).value == "False" else "False"
@@ -34,7 +35,7 @@ class MatchersReplaceTest(UnitTest):
     def test_replace_noop(self) -> None:
         def _swap_bools(
             node: cst.CSTNode,
-            extraction: Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]],
+            extraction: Dict[str, cst.CSTNode | Sequence[cst.CSTNode]],
         ) -> cst.CSTNode:
             return cst.Name(
                 "True" if cst.ensure_type(node, cst.Name).value == "False" else "False"
@@ -77,7 +78,7 @@ class MatchersReplaceTest(UnitTest):
     def test_replace_actual(self) -> None:
         def _swap_bools(
             node: cst.CSTNode,
-            extraction: Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]],
+            extraction: Dict[str, cst.CSTNode | Sequence[cst.CSTNode]],
         ) -> cst.CSTNode:
             return cst.Name(
                 "True" if cst.ensure_type(node, cst.Name).value == "False" else "False"
@@ -98,7 +99,7 @@ class MatchersReplaceTest(UnitTest):
     def test_replace_add_one(self) -> None:
         def _add_one(
             node: cst.CSTNode,
-            extraction: Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]],
+            extraction: Dict[str, cst.CSTNode | Sequence[cst.CSTNode]],
         ) -> cst.CSTNode:
             return cst.Integer(str(int(cst.ensure_type(node, cst.Integer).value) + 1))
 
@@ -112,7 +113,7 @@ class MatchersReplaceTest(UnitTest):
     def test_replace_add_one_to_foo_args(self) -> None:
         def _add_one_to_arg(
             node: cst.CSTNode,
-            extraction: Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]],
+            extraction: Dict[str, cst.CSTNode | Sequence[cst.CSTNode]],
         ) -> cst.CSTNode:
             return node.deep_replace(
                 # This can be either a node or a sequence, pyre doesn't know.
@@ -146,7 +147,7 @@ class MatchersReplaceTest(UnitTest):
     def test_replace_sequence_extract(self) -> None:
         def _reverse_params(
             node: cst.CSTNode,
-            extraction: Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]],
+            extraction: Dict[str, cst.CSTNode | Sequence[cst.CSTNode]],
         ) -> cst.CSTNode:
             return cst.ensure_type(node, cst.FunctionDef).with_changes(
                 # pyre-ignore We know "params" is a Sequence[Parameters] but asserting that
@@ -177,7 +178,7 @@ class MatchersReplaceTest(UnitTest):
     def test_replace_metadata(self) -> None:
         def _rename_foo(
             node: cst.CSTNode,
-            extraction: Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]],
+            extraction: Dict[str, cst.CSTNode | Sequence[cst.CSTNode]],
         ) -> cst.CSTNode:
             return cst.ensure_type(node, cst.Name).with_changes(value="replaced")
 
@@ -206,7 +207,7 @@ class MatchersReplaceTest(UnitTest):
     def test_replace_metadata_on_transform(self) -> None:
         def _rename_foo(
             node: cst.CSTNode,
-            extraction: Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]],
+            extraction: Dict[str, cst.CSTNode | Sequence[cst.CSTNode]],
         ) -> cst.CSTNode:
             return cst.ensure_type(node, cst.Name).with_changes(value="replaced")
 
@@ -249,7 +250,7 @@ class MatchersReplaceTest(UnitTest):
     def test_replace_updated_node_changes(self) -> None:
         def _replace_nested(
             node: cst.CSTNode,
-            extraction: Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]],
+            extraction: Dict[str, cst.CSTNode | Sequence[cst.CSTNode]],
         ) -> cst.CSTNode:
             return cst.ensure_type(node, cst.Call).with_changes(
                 args=[

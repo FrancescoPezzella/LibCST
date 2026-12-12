@@ -4,7 +4,6 @@
 # LICENSE file in the root directory of this source tree.
 #
 from ast import literal_eval
-from typing import Optional, Union
 
 import libcst as cst
 from libcst.helpers import (
@@ -36,8 +35,8 @@ class ExpressionTest(UnitTest):
     )
     def test_get_full_name_for_expression(
         self,
-        input: Union[str, cst.CSTNode],
-        output: Optional[str],
+        input: str | cst.CSTNode,
+        output: str | None,
     ) -> None:
         self.assertEqual(get_full_name_for_node(input), output)
         if output is None:

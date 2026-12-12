@@ -3,7 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from typing import Iterable, Union
+from collections.abc import Iterable
 
 from libcst._exceptions import EOFSentinel
 from libcst._parser.parso.pgen2.generator import ReservedString
@@ -16,8 +16,8 @@ _DEDENT_STR: str = "a dedent"
 
 
 def get_expected_str(
-    encountered: Union[Token, EOFSentinel],
-    expected: Union[Iterable[Union[TokenType, ReservedString]], EOFSentinel],
+    encountered: Token | EOFSentinel,
+    expected: Iterable[TokenType | ReservedString] | EOFSentinel,
 ) -> str:
     if (
         isinstance(encountered, EOFSentinel)

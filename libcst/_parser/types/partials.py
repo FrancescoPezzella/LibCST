@@ -4,8 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Generic, Optional, Sequence, TypeVar, Union
+from typing import Generic, TypeVar
 
 from libcst._add_slots import add_slots
 from libcst._nodes.expression import (
@@ -51,7 +52,7 @@ class SimpleStatementPartial:
 @dataclass(frozen=True)
 class SlicePartial:
     second_colon: Colon
-    step: Optional[BaseExpression]
+    step: BaseExpression | None
 
 
 @add_slots
@@ -78,7 +79,7 @@ class CallPartial:
 @add_slots
 @dataclass(frozen=True)
 class SubscriptPartial:
-    slice: Union[Index, Slice, Sequence[SubscriptElement]]
+    slice: Index | Slice | Sequence[SubscriptElement]
     lbracket: LeftSquareBracket
     rbracket: RightSquareBracket
     whitespace_before: WhitespaceState
@@ -88,8 +89,8 @@ class SubscriptPartial:
 @dataclass(frozen=True)
 class AnnAssignPartial:
     annotation: Annotation
-    equal: Optional[AssignEqual]
-    value: Optional[BaseExpression]
+    equal: AssignEqual | None
+    value: BaseExpression | None
 
 
 @add_slots
@@ -134,7 +135,7 @@ class ImportPartial:
 @dataclass(frozen=True)
 class ImportRelativePartial:
     relative: Sequence[Dot]
-    module: Optional[Union[Attribute, Name]]
+    module: Attribute | Name | None
 
 
 @add_slots
@@ -156,5 +157,5 @@ class FormattedStringFormatSpecPartial:
 class ExceptClausePartial:
     leading_lines: Sequence[EmptyLine]
     whitespace_after_except: SimpleWhitespace
-    type: Optional[BaseExpression] = None
-    name: Optional[AsName] = None
+    type: BaseExpression | None = None
+    name: AsName | None = None

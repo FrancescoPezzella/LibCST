@@ -5,9 +5,11 @@
 
 import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
+from re import Pattern
 from subprocess import run
-from typing import Iterable, List, Pattern
+from typing import List
 
 # Use the copyright header from this file as the benchmark for all files
 EXPECTED_HEADER: str = "\n".join(

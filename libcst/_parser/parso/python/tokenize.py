@@ -32,8 +32,10 @@ import re
 import sys
 from codecs import BOM_UTF8
 from collections import namedtuple
+from collections.abc import Generator, Iterable
 from dataclasses import dataclass
-from typing import Dict, Generator, Iterable, Optional, Pattern, Set, Tuple
+from re import Pattern
+from typing import Dict, Set, Tuple
 
 from libcst import CSTLogicError
 from libcst._parser.parso.python.token import PythonTokenTypes
@@ -471,13 +473,13 @@ def _tokenize_lines_py36_or_below(  # noqa: C901
     new_line = True
     prefix = ""  # Should never be required, but here for safety
     endprog = None  # Should not be required, but here for lint
-    contstr_start: Optional[Tuple[int, int]] = None
+    contstr_start: Tuple[int, int] | None = None
     additional_prefix = ""
     first = True
     lnum = start_pos[0] - 1
     fstring_stack = []
     # stash and async_* are used for async/await parsing
-    stashed: Optional[PythonToken] = None
+    stashed: PythonToken | None = None
     async_def: bool = False
     async_def_indent: int = 0
     async_def_newline: bool = False
@@ -861,7 +863,7 @@ def _tokenize_lines_py37_or_above(  # noqa: C901
     new_line = True
     prefix = ""  # Should never be required, but here for safety
     endprog = None  # Should not be required, but here for lint
-    contstr_start: Optional[Tuple[int, int]] = None
+    contstr_start: Tuple[int, int] | None = None
     additional_prefix = ""
     first = True
     lnum = start_pos[0] - 1

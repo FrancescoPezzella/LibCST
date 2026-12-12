@@ -20,8 +20,9 @@
 import re
 import sys
 from ast import literal_eval
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Optional, Sequence, Tuple, Union
+from typing import Tuple, Union
 
 # The following is a list in Python that are line breaks in str.splitlines, but
 # not in Python. In Python only \r (Carriage Return, 0xD) and \n (Line Feed,
@@ -91,7 +92,7 @@ def split_lines(string: str, keepends: bool = False) -> Sequence[str]:
 
 
 def python_bytes_to_unicode(
-    source: Union[str, bytes], encoding: str = "utf-8", errors: str = "strict"
+    source: str | bytes, encoding: str = "utf-8", errors: str = "strict"
 ) -> str:
     """
     Checks for unicode BOMs and PEP 263 encoding declarations. Then returns a
@@ -102,7 +103,7 @@ def python_bytes_to_unicode(
         ``'strict'``, ``'replace'`` or ``'ignore'``.
     """
 
-    def detect_encoding() -> Union[str, bytes]:
+    def detect_encoding() -> str | bytes:
         """
         For the implementation of encoding definitions in Python, look at:
         - http://www.python.org/dev/peps/pep-0263/
@@ -204,7 +205,7 @@ def _parse_version(version: str) -> PythonVersionInfo:
     return PythonVersionInfo(major, minor)
 
 
-def parse_version_string(version: Optional[str] = None) -> PythonVersionInfo:
+def parse_version_string(version: str | None = None) -> PythonVersionInfo:
     """
     Checks for a valid version number (e.g. `3.2` or `2.7.1` or `3`) and
     returns a corresponding version info that is always two characters long in

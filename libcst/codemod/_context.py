@@ -4,7 +4,7 @@
 # LICENSE file in the root directory of this source tree.
 #
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import libcst as cst
 import libcst.metadata as meta
@@ -36,31 +36,31 @@ class CodemodContext:
     #: lives on disk. Populated by
     #: :func:`libcst.codemod.parallel_exec_transform_with_prettyprint` when
     #: running codemods from the command line.
-    filename: Optional[str] = None
+    filename: str | None = None
 
     #: The current module if a codemod is being executed against a file that
     #: lives on disk, and the repository root is correctly configured. This
     #: Will take the form of a dotted name such as ``foo.bar.baz`` for a file
     #: in the repo named ``foo/bar/baz.py``.
-    full_module_name: Optional[str] = None
+    full_module_name: str | None = None
 
     #: The current package if a codemod is being executed against a file that
     #: lives on disk, and the repository root is correctly configured. This
     #: Will take the form of a dotted name such as ``foo.bar`` for a file
     #: in the repo named ``foo/bar/baz.py``
-    full_package_name: Optional[str] = None
+    full_package_name: str | None = None
 
     #: The current top level metadata wrapper for the module being modified.
     #: To access computed metadata when inside an actively running codemod, use
     #: the :meth:`~libcst.MetadataDependent.get_metadata` method on
     #: :class:`~libcst.codemod.Codemod`.
-    wrapper: Optional[cst.MetadataWrapper] = None
+    wrapper: cst.MetadataWrapper | None = None
 
     #: The current repo-level metadata manager for the active codemod.
-    metadata_manager: Optional[meta.FullRepoManager] = None
+    metadata_manager: meta.FullRepoManager | None = None
 
     @property
-    def module(self) -> Optional[cst.Module]:
+    def module(self) -> cst.Module | None:
         """
         The current top level module being modified. As a convenience, you can
         use the :attr:`~libcst.codemod.Codemod.module` property on

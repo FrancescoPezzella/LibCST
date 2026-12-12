@@ -5,7 +5,6 @@
 
 
 from textwrap import dedent
-from typing import Optional
 
 import libcst as cst
 from libcst.helpers import ensure_type
@@ -38,7 +37,7 @@ class DocstringTest(UnitTest):
             ),
         )
     )
-    def test_module_docstring(self, code: str, docstring: Optional[str]) -> None:
+    def test_module_docstring(self, code: str, docstring: str | None) -> None:
         self.assertEqual(cst.parse_module(dedent(code)).get_docstring(), docstring)
 
     @data_provider(
@@ -81,7 +80,7 @@ class DocstringTest(UnitTest):
             ),
         )
     )
-    def test_function_docstring(self, code: str, docstring: Optional[str]) -> None:
+    def test_function_docstring(self, code: str, docstring: str | None) -> None:
         self.assertEqual(
             ensure_type(
                 cst.parse_statement(dedent(code)), cst.FunctionDef
@@ -121,7 +120,7 @@ class DocstringTest(UnitTest):
             ),
         )
     )
-    def test_class_docstring(self, code: str, docstring: Optional[str]) -> None:
+    def test_class_docstring(self, code: str, docstring: str | None) -> None:
         self.assertEqual(
             ensure_type(
                 cst.parse_statement(dedent(code)), cst.ClassDef

@@ -4,9 +4,10 @@
 # LICENSE file in the root directory of this source tree.
 
 
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Iterable, Iterator, List, Optional, Sequence, TYPE_CHECKING, Union
+from typing import List, Optional, TYPE_CHECKING
 
 from libcst._add_slots import add_slots
 from libcst._flatten_sentinel import FlattenSentinel
@@ -96,8 +97,8 @@ def visit_required(
 
 
 def visit_optional(
-    parent: "CSTNode", fieldname: str, node: Optional[CSTNodeT], visitor: "CSTVisitorT"
-) -> Optional[CSTNodeT]:
+    parent: "CSTNode", fieldname: str, node: CSTNodeT | None, visitor: "CSTVisitorT"
+) -> CSTNodeT | None:
     """
     Given an optional node, visits the node if it exists with `visitor`. If the node is
     removed, returns None.
@@ -121,9 +122,9 @@ def visit_optional(
 def visit_sentinel(
     parent: "CSTNode",
     fieldname: str,
-    node: Union[CSTNodeT, MaybeSentinel],
+    node: CSTNodeT | MaybeSentinel,
     visitor: "CSTVisitorT",
-) -> Union[CSTNodeT, MaybeSentinel]:
+) -> CSTNodeT | MaybeSentinel:
     """
     Given a node that can be a real value or a sentinel value, visits the node if it
     is real with `visitor`. If the node is removed, returns MaybeSentinel.

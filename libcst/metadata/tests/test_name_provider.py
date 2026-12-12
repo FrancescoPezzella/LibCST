@@ -3,10 +3,11 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+from collections.abc import Collection, Mapping
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
-from typing import Collection, Dict, Mapping, Optional, Set, Tuple
+from typing import Dict, Set, Tuple
 
 import libcst as cst
 from libcst import ensure_type
@@ -27,7 +28,7 @@ class QNameVisitor(cst.CSTVisitor):
     METADATA_DEPENDENCIES = (QualifiedNameProvider,)
 
     def __init__(self) -> None:
-        self.qnames: Dict["CSTNode", Collection[QualifiedName]] = {}
+        self.qnames: Dict[CSTNode, Collection[QualifiedName]] = {}
 
     def on_visit(self, node: cst.CSTNode) -> bool:
         qname = self.get_metadata(QualifiedNameProvider, node)
@@ -301,7 +302,7 @@ class QualifiedNameProviderTest(UnitTest):
             def __init__(self, test: UnitTest) -> None:
                 self.test = test
 
-            def visit_Call(self, node: cst.Call) -> Optional[bool]:
+            def visit_Call(self, node: cst.Call) -> bool | None:
                 self.test.assertTrue(
                     QualifiedNameProvider.has_name(self, node, "a.b.c")
                 )

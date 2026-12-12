@@ -4,8 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 
 import dataclasses
+from collections.abc import Collection, Mapping
 from pathlib import Path
-from typing import Any, Collection, List, Mapping, Optional, Union
+from typing import Any, List
 
 import libcst as cst
 from libcst._metadata_dependent import LazyValue, MetadataDependent
@@ -55,13 +56,13 @@ class QualifiedNameProvider(BatchableMetadataProvider[Collection[QualifiedName]]
 
     METADATA_DEPENDENCIES = (ScopeProvider,)
 
-    def visit_Module(self, node: cst.Module) -> Optional[bool]:
+    def visit_Module(self, node: cst.Module) -> bool | None:
         visitor = QualifiedNameVisitor(self)
         node.visit(visitor)
 
     @staticmethod
     def has_name(
-        visitor: MetadataDependent, node: cst.CSTNode, name: Union[str, QualifiedName]
+        visitor: MetadataDependent, node: cst.CSTNode, name: str | QualifiedName
     ) -> bool:
         """Check if any of qualified name has the str name or :class:`~libcst.metadata.QualifiedName` name."""
         qualified_names = visitor.get_metadata(QualifiedNameProvider, node, set())

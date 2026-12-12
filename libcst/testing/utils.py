@@ -6,20 +6,9 @@
 
 import inspect
 import re
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import wraps
-from typing import (
-    Any,
-    Callable,
-    Dict,
-    Iterable,
-    List,
-    Mapping,
-    Optional,
-    Sequence,
-    Tuple,
-    TypeVar,
-    Union,
-)
+from typing import Any, Dict, List, Tuple, TypeVar, Union
 from unittest import TestCase
 
 DATA_PROVIDER_DATA_ATTR_NAME = "__data_provider_data"
@@ -31,7 +20,7 @@ DEFAULT_TEST_LIMIT = 256
 T = TypeVar("T")
 
 
-def none_throws(value: Optional[T], message: str = "Unexpected None value") -> T:
+def none_throws(value: T | None, message: str = "Unexpected None value") -> T:
     assert value is not None, message
     return value
 
@@ -48,9 +37,7 @@ def update_test_limit(test_method: Any, test_limit: int) -> None:
     )
 
 
-def try_get_provider_attr(
-    member_name: str, member: Any, attr_name: str
-) -> Optional[Any]:
+def try_get_provider_attr(member_name: str, member: Any, attr_name: str) -> Any | None:
     if inspect.isfunction(member) and member_name.startswith("test"):
         return getattr(member, attr_name, None)
     return None

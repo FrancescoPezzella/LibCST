@@ -3,7 +3,6 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
-from typing import Union
 
 import libcst
 import libcst.matchers as m
@@ -41,7 +40,7 @@ class StripStringsCommand(VisitorBasedCodemodCommand):
     )
     def leave_SimpleString(
         self, original_node: libcst.SimpleString, updated_node: libcst.SimpleString
-    ) -> Union[libcst.SimpleString, libcst.BaseExpression]:
+    ) -> libcst.SimpleString | libcst.BaseExpression:
         AddImportsVisitor.add_needed_import(self.context, "__future__", "annotations")
         evaluated_value = updated_node.evaluated_value
         # Just use LibCST to evaluate the expression itself, and insert that as the

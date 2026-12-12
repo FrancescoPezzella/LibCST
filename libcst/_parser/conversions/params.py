@@ -4,7 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 # pyre-unsafe
 
-from typing import Any, List, Optional, Sequence, Union
+from collections.abc import Sequence
+from typing import Any, List
 
 from libcst import CSTLogicError
 from libcst._exceptions import PartialParserSyntaxError
@@ -96,16 +97,16 @@ def convert_argslist(  # noqa: C901
     config: ParserConfig, children: Sequence[Any]
 ) -> Any:
     posonly_params: List[Param] = []
-    posonly_ind: Union[ParamSlash, MaybeSentinel] = MaybeSentinel.DEFAULT
+    posonly_ind: ParamSlash | MaybeSentinel = MaybeSentinel.DEFAULT
     params: List[Param] = []
     seen_default: bool = False
-    star_arg: Union[Param, ParamStar, MaybeSentinel] = MaybeSentinel.DEFAULT
+    star_arg: Param | ParamStar | MaybeSentinel = MaybeSentinel.DEFAULT
     kwonly_params: List[Param] = []
-    star_kwarg: Optional[Param] = None
+    star_kwarg: Param | None = None
 
     def add_param(
-        current_param: Optional[List[Param]], param: Union[Param, ParamStar]
-    ) -> Optional[List[Param]]:
+        current_param: List[Param] | None, param: Param | ParamStar
+    ) -> List[Param] | None:
         nonlocal star_arg
         nonlocal star_kwarg
         nonlocal seen_default
@@ -209,7 +210,7 @@ def convert_argslist(  # noqa: C901
         return current_param
 
     # The parameter list we are adding to
-    current: Optional[List[Param]] = params
+    current: List[Param] | None = params
 
     # We should have every other item in the group as a param or a comma by now,
     # so split them up, add commas and then put them in the appropriate group.

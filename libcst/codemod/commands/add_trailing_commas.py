@@ -5,7 +5,7 @@
 
 import argparse
 import textwrap
-from typing import Dict, Optional
+from typing import Dict
 
 import libcst as cst
 from libcst.codemod import CodemodContext, VisitorBasedCodemodCommand
@@ -45,8 +45,8 @@ class AddTrailingCommas(VisitorBasedCodemodCommand):
         self,
         context: CodemodContext,
         formatter: str = "black",
-        parameter_count: Optional[int] = None,
-        argument_count: Optional[int] = None,
+        parameter_count: int | None = None,
+        argument_count: int | None = None,
     ) -> None:
         super().__init__(context)
         presets = presets_per_formatter.get(formatter)

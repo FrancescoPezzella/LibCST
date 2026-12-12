@@ -3,7 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
 import libcst as cst
 from libcst import parse_expression
@@ -225,7 +225,7 @@ class ComparisonTest(CSTNodeTest):
         )
     )
     def test_valid(
-        self, node: cst.CSTNode, code: str, position: Optional[CodeRange] = None
+        self, node: cst.CSTNode, code: str, position: CodeRange | None = None
     ) -> None:
         self.validate_node(node, code, parse_expression, expected_position=position)
 

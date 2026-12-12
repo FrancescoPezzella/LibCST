@@ -3,12 +3,11 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
-from typing import Optional, Union
 
 import libcst as cst
 
 
-def get_full_name_for_node(node: Union[str, cst.CSTNode]) -> Optional[str]:
+def get_full_name_for_node(node: str | cst.CSTNode) -> str | None:
     """Return a dot concatenated full name for str, :class:`~libcst.Name`, :class:`~libcst.Attribute`.
     :class:`~libcst.Call`, :class:`~libcst.Subscript`, :class:`~libcst.FunctionDef`, :class:`~libcst.ClassDef`,
     :class:`~libcst.Decorator`.
@@ -31,7 +30,7 @@ def get_full_name_for_node(node: Union[str, cst.CSTNode]) -> Optional[str]:
     return None
 
 
-def get_full_name_for_node_or_raise(node: Union[str, cst.CSTNode]) -> str:
+def get_full_name_for_node_or_raise(node: str | cst.CSTNode) -> str:
     """Return a dot concatenated full name for str, :class:`~libcst.Name`, :class:`~libcst.Attribute`.
     :class:`~libcst.Call`, :class:`~libcst.Subscript`, :class:`~libcst.FunctionDef`, :class:`~libcst.ClassDef`.
     Raise Exception for not supported Node.
