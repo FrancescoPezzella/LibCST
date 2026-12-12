@@ -113,6 +113,7 @@ class TypeEnforcementTest(UnitTest):
             # pyre-ignore Pyre doesn't think a forwardref is a typevar.
             (MyExampleClass(), Optional["Counter"]),
             # collections.abc generics keep forward references as plain strings
+            # pyre-ignore Pyre doesn't think a forwardref is a typevar.
             ([MyExampleClass()], ABCSequence["Counter"]),
             # class variables get unwrapped, and behave like their underlying type
             (MyExampleClass(), ClassVar[MyExampleClass]),
@@ -120,11 +121,13 @@ class TypeEnforcementTest(UnitTest):
             ({123: "foo"}, Dict[int, str]),
             ({123: None}, Dict[int, str | None]),
             ({123: "foo"}, Dict),
+            # pyre-ignore[6] Pyre does not accept a PEP 604 union as a type argument.
             ({123: None}, Mapping[int, str | None]),
             ({123: "foo"}, Mapping),
             ({123: {234: MyExampleClass()}}, Mapping[int, Dict[int, MyExampleClass]]),
             (MappingProxyType({}), Mapping),
             (MappingProxyType({}), MappingProxyType),
+            # pyre-ignore[6] Pyre does not accept a PEP 604 union as a type argument.
             (MappingProxyType({123: None}), Mapping[int, str | None]),
             # covariance vs invariance: for non-mutable types we allow subclasses. Here
             # our type is iterable lists of ints, which means we allow an iterable of a subclass of list (of ints)
