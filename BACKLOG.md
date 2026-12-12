@@ -26,66 +26,6 @@ Next free ID: **B-091**
 
 ## Ready
 
-### B-002 · Drop Python 3.10 and modernize the code to 3.11
-- Type: fork
-- Upstream: Instagram/LibCST#1484
-- Depends on: B-001
-- Context: Python 3.10 has been end-of-life since October 2026. After B-001, drop it
-  too, and use what 3.11 offers. 3.11 is also where CPython itself became much faster
-  (PEP 659), so the minimum version alone already speeds up libcst for every user.
-- Acceptance:
-  - The package requires Python 3.11 or newer at runtime. Parsing code written for
-    older Python versions keeps working (see B-001).
-  - **Owner's typing rule** (narrowed by the owner after B-001, which followed a stricter
-    version). Only two type-hint rewrites are forbidden:
-    - builtin generics: `List[...]` → `list[...]`, and likewise `Dict`, `Set`,
-      `Tuple`, `Type`, `FrozenSet`, … (Ruff `UP006`);
-    - PEP 695 type parameters: `T = TypeVar("T")` → `def f[T](...)`, `class C[T]`,
-      `type X = …` (Ruff `UP040`, `UP046`, `UP047`, `UP049`).
-
-    Everything else may be modernized, as long as it is mechanical and safe: for
-    example `Optional[X]` → `X | None`, `Union[X, Y]` → `X | Y`, imports from
-    `collections.abc` instead of `typing`, `typing_extensions` names that 3.11's
-    `typing` has, and the typing fallbacks for old versions. Signatures keep their
-    parameter names, order, defaults and `*`/`/` markers; only their annotations may
-    change, within this rule.
-  - Modernize to 3.11 with a tool run through `uvx`, in its own commit:
-    `uvx ruff check --select UP --ignore UP006,UP008,UP040,UP046,UP047,UP049 --target-version py311 --fix libcst scripts`.
-    `UP008` (`super(X, self)` → `super()`) stays ignored for a different reason: it
-    breaks in classes rebuilt by `@add_slots` (see B-009). Check with `ruff rule <code>`
-    that no other selected rule makes one of the two forbidden rewrites. Before the run,
-    remove the `# noqa: UP036` comments that B-001 added in `libcst/_flatten_sentinel.py`
-    and `libcst/codemod/_dummy_pool.py`: those typing branches may go now. Also remove
-    the remaining `sys.version_info < (3, 11)` branches and fallbacks (for example
-    `tomli` → `tomllib`), if there are any.
-  - After the run, `UP035` still **reports** `typing.List`, `typing.Dict` and similar
-    names as deprecated. It cannot fix them, and they fall under the forbidden
-    builtin-generics rewrite: leave them exactly as they are. The run does leave
-    imports that are no longer used (for example `Optional` and `Union` after the
-    `X | None` rewrite): remove those (`uvx ruff check --select F401 --fix libcst scripts`,
-    then check every removal in `__init__.py` files, which may be re-exports) and run
-    `uv run poe format`.
-  - Codegen reads the node classes' annotations. If the rewrite changes annotations in
-    `libcst/_nodes/`, regenerate the code (`uv run python -m libcst.codegen.generate all`)
-    and commit the result. If the generator cannot handle a rewritten annotation, or
-    its output would change the public API, keep the old annotation there and say so
-    in the PR.
-  - Say in the PR how you checked that the diff contains neither forbidden rewrite (for
-    example by searching the added lines for `list[`, `dict[`, `set[`, `tuple[`,
-    `type[` and for `def`/`class` names followed by `[`); the reviewer checks it too.
-  - This item explicitly allows changing: `pyproject.toml` (`requires-python`, the
-    3.10 classifier, `[tool.black] target-version` → `py311`, and `python_version`
-    markers that become always true or always false, including the
-    `typing-extensions; python_version < '3.10'` dependency, if no code needs it any
-    more), the
-    `.github/workflows/ci.yml` test matrix (remove `"3.10"`) and the `native` job's
-    `"3.10"` entry (→ `"3.11"`), `.github/workflows/pypi_upload.yml` (its `"3.10"` pin,
-    → the newest version that works, as in B-001), `uv.lock` and `[tool.cibuildwheel]`.
-  - The public API does not change. Full test suite, lint, codegen-clean and typecheck
-    pass.
-- Notes: Confidence medium-high. Other code changes beyond the version bump are separate
-  items (for example B-007).
-
 ### B-003 · Use Ruff instead of Flake8, Black and ufmt/usort
 - Type: fork
 - Upstream: Instagram/LibCST#1506
@@ -1180,6 +1120,67 @@ Next free ID: **B-091**
   small packaging fixes if the owner starts publishing.
 
 ## Done
+
+### B-002 · Drop Python 3.10 and modernize the code to 3.11
+- Type: fork
+- Upstream: Instagram/LibCST#1484
+- Depends on: B-001
+- Context: Python 3.10 has been end-of-life since October 2026. After B-001, drop it
+  too, and use what 3.11 offers. 3.11 is also where CPython itself became much faster
+  (PEP 659), so the minimum version alone already speeds up libcst for every user.
+- Acceptance:
+  - The package requires Python 3.11 or newer at runtime. Parsing code written for
+    older Python versions keeps working (see B-001).
+  - **Owner's typing rule** (narrowed by the owner after B-001, which followed a stricter
+    version). Only two type-hint rewrites are forbidden:
+    - builtin generics: `List[...]` → `list[...]`, and likewise `Dict`, `Set`,
+      `Tuple`, `Type`, `FrozenSet`, … (Ruff `UP006`);
+    - PEP 695 type parameters: `T = TypeVar("T")` → `def f[T](...)`, `class C[T]`,
+      `type X = …` (Ruff `UP040`, `UP046`, `UP047`, `UP049`).
+
+    Everything else may be modernized, as long as it is mechanical and safe: for
+    example `Optional[X]` → `X | None`, `Union[X, Y]` → `X | Y`, imports from
+    `collections.abc` instead of `typing`, `typing_extensions` names that 3.11's
+    `typing` has, and the typing fallbacks for old versions. Signatures keep their
+    parameter names, order, defaults and `*`/`/` markers; only their annotations may
+    change, within this rule.
+  - Modernize to 3.11 with a tool run through `uvx`, in its own commit:
+    `uvx ruff check --select UP --ignore UP006,UP008,UP040,UP046,UP047,UP049 --target-version py311 --fix libcst scripts`.
+    `UP008` (`super(X, self)` → `super()`) stays ignored for a different reason: it
+    breaks in classes rebuilt by `@add_slots` (see B-009). Check with `ruff rule <code>`
+    that no other selected rule makes one of the two forbidden rewrites. Before the run,
+    remove the `# noqa: UP036` comments that B-001 added in `libcst/_flatten_sentinel.py`
+    and `libcst/codemod/_dummy_pool.py`: those typing branches may go now. Also remove
+    the remaining `sys.version_info < (3, 11)` branches and fallbacks (for example
+    `tomli` → `tomllib`), if there are any.
+  - After the run, `UP035` still **reports** `typing.List`, `typing.Dict` and similar
+    names as deprecated. It cannot fix them, and they fall under the forbidden
+    builtin-generics rewrite: leave them exactly as they are. The run does leave
+    imports that are no longer used (for example `Optional` and `Union` after the
+    `X | None` rewrite): remove those (`uvx ruff check --select F401 --fix libcst scripts`,
+    then check every removal in `__init__.py` files, which may be re-exports) and run
+    `uv run poe format`.
+  - Codegen reads the node classes' annotations. If the rewrite changes annotations in
+    `libcst/_nodes/`, regenerate the code (`uv run python -m libcst.codegen.generate all`)
+    and commit the result. If the generator cannot handle a rewritten annotation, or
+    its output would change the public API, keep the old annotation there and say so
+    in the PR.
+  - Say in the PR how you checked that the diff contains neither forbidden rewrite (for
+    example by searching the added lines for `list[`, `dict[`, `set[`, `tuple[`,
+    `type[` and for `def`/`class` names followed by `[`); the reviewer checks it too.
+  - This item explicitly allows changing: `pyproject.toml` (`requires-python`, the
+    3.10 classifier, `[tool.black] target-version` → `py311`, and `python_version`
+    markers that become always true or always false, including the
+    `typing-extensions; python_version < '3.10'` dependency, if no code needs it any
+    more), the
+    `.github/workflows/ci.yml` test matrix (remove `"3.10"`) and the `native` job's
+    `"3.10"` entry (→ `"3.11"`), `.github/workflows/pypi_upload.yml` (its `"3.10"` pin,
+    → the newest version that works, as in B-001), `uv.lock` and `[tool.cibuildwheel]`.
+  - The public API does not change. Full test suite, lint, codegen-clean and typecheck
+    pass.
+- Notes: Confidence medium-high. Other code changes beyond the version bump are separate
+  items (for example B-007).
+- Branch: agent/B-002-drop-py310
 
 ### B-001 · Drop Python 3.9 and modernize the code to 3.10
 - Type: fork

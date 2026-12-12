@@ -3,7 +3,8 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
-from typing import Dict, List, Sequence, Set, Tuple, Union
+from collections.abc import Sequence
+from typing import Dict, List, Set, Tuple
 
 import libcst
 from libcst.codemod._context import CodemodContext
@@ -130,7 +131,7 @@ class GatherImportsVisitor(_GatherImportsMixin):
     def __init__(self, context: CodemodContext) -> None:
         super().__init__(context)
         # Track all of the imports found in this transform
-        self.all_imports: List[Union[libcst.Import, libcst.ImportFrom]] = []
+        self.all_imports: List[libcst.Import | libcst.ImportFrom] = []
 
     def visit_Import(self, node: libcst.Import) -> None:
         # Track this import statement for later analysis.

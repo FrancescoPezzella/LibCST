@@ -5,7 +5,8 @@
 #
 import itertools
 import re
-from typing import Callable, cast, List, Sequence
+from collections.abc import Callable, Sequence
+from typing import cast, List
 
 import libcst as cst
 import libcst.matchers as m

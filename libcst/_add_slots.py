@@ -4,8 +4,9 @@
 # Changed: takes slots in base classes into account when creating slots
 
 import dataclasses
+from collections.abc import Mapping
 from itertools import chain, filterfalse
-from typing import Any, Mapping, Type, TypeVar
+from typing import Any, Type, TypeVar
 
 _T = TypeVar("_T")
 

@@ -5,7 +5,8 @@
 #
 # pyre-strict
 import argparse
-from typing import Callable, Optional, Sequence, Set, Tuple, Union
+from collections.abc import Callable, Sequence
+from typing import Set, Tuple
 
 import libcst as cst
 from libcst.codemod import CodemodContext, VisitorBasedCodemodCommand
@@ -15,15 +16,15 @@ from libcst.metadata import QualifiedNameProvider
 
 
 def leave_import_decorator(
-    method: Callable[..., Union[cst.Import, cst.ImportFrom]],
-) -> Callable[..., Union[cst.Import, cst.ImportFrom]]:
+    method: Callable[..., cst.Import | cst.ImportFrom],
+) -> Callable[..., cst.Import | cst.ImportFrom]:
     # We want to record any 'as name' that is relevant but only after we leave the corresponding Import/ImportFrom node since
     # we don't want the 'as name' to interfere with children 'Name' and 'Attribute' nodes.
     def wrapper(
         self: "RenameCommand",
-        original_node: Union[cst.Import, cst.ImportFrom],
-        updated_node: Union[cst.Import, cst.ImportFrom],
-    ) -> Union[cst.Import, cst.ImportFrom]:
+        original_node: cst.Import | cst.ImportFrom,
+        updated_node: cst.Import | cst.ImportFrom,
+    ) -> cst.Import | cst.ImportFrom:
         updated_node = method(self, original_node, updated_node)
         if original_node != updated_node:
             self.record_asname(original_node)
@@ -93,19 +94,19 @@ class RenameCommand(VisitorBasedCodemodCommand):
         self.old_mod_or_obj: str = old_mod_or_obj
 
     @property
-    def as_name(self) -> Optional[Tuple[str, str]]:
+    def as_name(self) -> Tuple[str, str] | None:
         if "as_name" not in self.context.scratch:
             self.context.scratch["as_name"] = None
         return self.context.scratch["as_name"]
 
     @as_name.setter
-    def as_name(self, value: Optional[Tuple[str, str]]) -> None:
+    def as_name(self, value: Tuple[str, str] | None) -> None:
         self.context.scratch["as_name"] = value
 
     @property
     def scheduled_removals(
         self,
-    ) -> Set[Union[cst.CSTNode, Tuple[str, Optional[str], Optional[str]]]]:
+    ) -> Set[cst.CSTNode | Tuple[str, str | None, str | None]]:
         """A set of nodes that have been renamed to help with the cleanup of now potentially unused
         imports, during import cleanup in `leave_Module`. Can also contain tuples that can be passed
         directly to RemoveImportsVisitor.remove_unused_import()."""
@@ -115,7 +116,7 @@ class RenameCommand(VisitorBasedCodemodCommand):
 
     @scheduled_removals.setter
     def scheduled_removals(
-        self, value: Set[Union[cst.CSTNode, Tuple[str, Optional[str], Optional[str]]]]
+        self, value: Set[cst.CSTNode | Tuple[str, str | None, str | None]]
     ) -> None:
         self.context.scratch["scheduled_removals"] = value
 
@@ -165,7 +166,7 @@ class RenameCommand(VisitorBasedCodemodCommand):
                 self.bypass_import = True
                 if replacement_module != import_alias_full_name:
                     self.scheduled_removals.add(original_node)
-                    new_name_node: Union[cst.Attribute, cst.Name] = (
+                    new_name_node: cst.Attribute | cst.Name = (
                         self.gen_name_or_attr_node(replacement_module)
                     )
                     new_names.append(cst.ImportAlias(name=new_name_node))
@@ -231,7 +232,7 @@ class RenameCommand(VisitorBasedCodemodCommand):
                             self.scheduled_removals.add(original_node)
                             continue
 
-                        new_import_alias_name: Union[cst.Attribute, cst.Name] = (
+                        new_import_alias_name: cst.Attribute | cst.Name = (
                             self.gen_name_or_attr_node(replacement_obj)
                         )
                         # Rename on the spot only if this is the only imported name under the module.
@@ -262,7 +263,7 @@ class RenameCommand(VisitorBasedCodemodCommand):
 
     def leave_Name(
         self, original_node: cst.Name, updated_node: cst.Name
-    ) -> Union[cst.Attribute, cst.Name]:
+    ) -> cst.Attribute | cst.Name:
         full_name_for_node: str = original_node.value
         full_replacement_name = self.gen_replacement(full_name_for_node)
 
@@ -283,7 +284,7 @@ class RenameCommand(VisitorBasedCodemodCommand):
 
     def leave_Attribute(
         self, original_node: cst.Attribute, updated_node: cst.Attribute
-    ) -> Union[cst.Name, cst.Attribute]:
+    ) -> cst.Name | cst.Attribute:
         full_name_for_node = get_full_name_for_node(original_node)
         if full_name_for_node is None:
             raise ValueError("Could not parse full name for Attribute node.")
@@ -329,7 +330,7 @@ class RenameCommand(VisitorBasedCodemodCommand):
         # that we have any `self.scheduled_removals` tells us we encountered a matching `old_name` in the code.
         if not self.bypass_import and self.scheduled_removals:
             if self.new_module and self.new_module != "builtins":
-                new_obj: Optional[str] = (
+                new_obj: str | None = (
                     self.new_mod_or_obj.split(".")[0] if self.new_mod_or_obj else None
                 )
                 AddImportsVisitor.add_needed_import(
@@ -363,9 +364,7 @@ class RenameCommand(VisitorBasedCodemodCommand):
     def gen_replacement_module(self, original_module: str) -> str:
         return self.new_module if original_module == self.old_module else ""
 
-    def gen_name_or_attr_node(
-        self, dotted_expression: str
-    ) -> Union[cst.Attribute, cst.Name]:
+    def gen_name_or_attr_node(self, dotted_expression: str) -> cst.Attribute | cst.Name:
         name_or_attr_node: cst.BaseExpression = cst.parse_expression(dotted_expression)
         if not isinstance(name_or_attr_node, (cst.Name, cst.Attribute)):
             raise ValueError(
@@ -373,7 +372,7 @@ class RenameCommand(VisitorBasedCodemodCommand):
             )
         return name_or_attr_node
 
-    def record_asname(self, original_node: Union[cst.Import, cst.ImportFrom]) -> None:
+    def record_asname(self, original_node: cst.Import | cst.ImportFrom) -> None:
         # Record the import's `as` name if it has one, and set the attribute mapping.
         names = original_node.names
         if not isinstance(names, Sequence):

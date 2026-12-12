@@ -4,7 +4,6 @@
 # LICENSE file in the root directory of this source tree.
 
 
-from typing import Optional
 from unittest.mock import Mock
 
 import libcst as cst
@@ -70,7 +69,7 @@ class MetadataWrapperTest(UnitTest):
                 super().__init__(cache)
                 self.cache = cache
 
-            def visit_Pass(self, node: cst.Pass) -> Optional[bool]:
+            def visit_Pass(self, node: cst.Pass) -> bool | None:
                 self.set_metadata(node, self.cache)
 
         cached_data = object()

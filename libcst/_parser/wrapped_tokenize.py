@@ -20,9 +20,10 @@ If performance becomes a concern, we can rewrite this later as a fork of the ori
 tokenize module, instead of as a wrapper.
 """
 
+from collections.abc import Generator, Iterator, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Generator, Iterator, List, Optional, Sequence
+from typing import List
 
 from libcst._add_slots import add_slots
 from libcst._exceptions import ParserSyntaxError
@@ -118,7 +119,7 @@ def tokenize_lines_py(
 
 
 def _convert_token(  # noqa: C901: too complex
-    state: _TokenizeState, curr_token: OrigToken, next_token: Optional[OrigToken]
+    state: _TokenizeState, curr_token: OrigToken, next_token: OrigToken | None
 ) -> Token:
     ct_type = curr_token.type
     ct_string = curr_token.string
@@ -139,7 +140,7 @@ def _convert_token(  # noqa: C901: too complex
         )
 
     # Compute relative indent changes for indent/dedent nodes
-    relative_indent: Optional[str] = None
+    relative_indent: str | None = None
     if ct_type is _INDENT:
         old_indent = "" if len(state.indents) < 2 else state.indents[-2]
         new_indent = state.indents[-1]

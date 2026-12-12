@@ -7,22 +7,11 @@
 import abc
 import builtins
 from collections import defaultdict
+from collections.abc import Collection, Iterator, Mapping, MutableMapping
 from contextlib import contextmanager, ExitStack
 from dataclasses import dataclass
 from enum import auto, Enum
-from typing import (
-    Collection,
-    Dict,
-    Iterator,
-    List,
-    Mapping,
-    MutableMapping,
-    Optional,
-    Set,
-    Tuple,
-    Type,
-    Union,
-)
+from typing import Dict, List, Optional, Set, Tuple, Type
 
 import libcst as cst
 from libcst import ensure_type
@@ -80,7 +69,7 @@ class Access:
     #: access, except for: 1) dotted imports, when it might be the attribute that
     #: represents the most specific part of the imported symbol; and 2) string
     #: annotations, when it is the entire string literal
-    node: Union[cst.Name, cst.Attribute, cst.BaseString]
+    node: cst.Name | cst.Attribute | cst.BaseString
 
     #: The scope of the access. Note that a access could be in a child scope of its
     #: assignment.
@@ -331,12 +320,12 @@ class Assignments:
             for assignment in assignments:
                 yield assignment
 
-    def __getitem__(self, node: Union[str, cst.CSTNode]) -> Collection[BaseAssignment]:
+    def __getitem__(self, node: str | cst.CSTNode) -> Collection[BaseAssignment]:
         """Get assignments given a name str or :class:`~libcst.CSTNode` by ``scope.assignments[node]``"""
         name = get_full_name_for_node(node)
         return set(self._assignments[name]) if name in self._assignments else set()
 
-    def __contains__(self, node: Union[str, cst.CSTNode]) -> bool:
+    def __contains__(self, node: str | cst.CSTNode) -> bool:
         """Check if a name str or :class:`~libcst.CSTNode` has any assignment by ``node in scope.assignments``"""
         return len(self[node]) > 0
 
@@ -353,12 +342,12 @@ class Accesses:
             for access in accesses:
                 yield access
 
-    def __getitem__(self, node: Union[str, cst.CSTNode]) -> Collection[Access]:
+    def __getitem__(self, node: str | cst.CSTNode) -> Collection[Access]:
         """Get accesses given a name str or :class:`~libcst.CSTNode` by ``scope.accesses[node]``"""
         name = get_full_name_for_node(node)
         return self._accesses[name] if name in self._accesses else set()
 
-    def __contains__(self, node: Union[str, cst.CSTNode]) -> bool:
+    def __contains__(self, node: str | cst.CSTNode) -> bool:
         """Check if a name str or :class:`~libcst.CSTNode` has any access by ``node in scope.accesses``"""
         return len(self[node]) > 0
 
@@ -518,7 +507,7 @@ class Scope(abc.ABC):
     def record_nonlocal_overwrite(self, name: str) -> None: ...
 
     def get_qualified_names_for(
-        self, node: Union[str, cst.CSTNode]
+        self, node: str | cst.CSTNode
     ) -> Collection[QualifiedName]:
         """Get all :class:`~libcst.metadata.QualifiedName` in current scope given a
         :class:`~libcst.CSTNode`.
@@ -664,13 +653,13 @@ class LocalScope(Scope, abc.ABC):
     _scope_overwrites: Dict[str, Scope]
 
     #: Name of function. Used as qualified name.
-    name: Optional[str]
+    name: str | None
 
     #: The :class:`~libcst.CSTNode` node defines the current scope.
     node: cst.CSTNode
 
     def __init__(
-        self, parent: Scope, node: cst.CSTNode, name: Optional[str] = None
+        self, parent: Scope, node: cst.CSTNode, name: str | None = None
     ) -> None:
         super().__init__(parent)
         self.name = name
@@ -778,8 +767,8 @@ class AnnotationScope(LocalScope):
 # Attribute(value=Name(value="a"), attr=Name(value="b")) -> ("a.b", "a")
 # each string has the corresponding CSTNode attached to it
 def _gen_dotted_names(
-    node: Union[cst.Attribute, cst.Name],
-) -> Iterator[Tuple[str, Union[cst.Attribute, cst.Name]]]:
+    node: cst.Attribute | cst.Name,
+) -> Iterator[Tuple[str, cst.Attribute | cst.Name]]:
     if isinstance(node, cst.Name):
         yield node.value, node
     else:
@@ -834,8 +823,8 @@ def _is_assignment(node: cst.CSTNode, assignment_node: cst.CSTNode) -> bool:
 @dataclass(frozen=True)
 class DeferredAccess:
     access: Access
-    enclosing_attribute: Optional[cst.Attribute]
-    enclosing_string_annotation: Optional[cst.BaseString]
+    enclosing_attribute: cst.Attribute | None
+    enclosing_string_annotation: cst.BaseString | None
 
 
 class ScopeVisitor(cst.CSTVisitor):
@@ -845,16 +834,16 @@ class ScopeVisitor(cst.CSTVisitor):
         self.provider: ScopeProvider = provider
         self.scope: Scope = GlobalScope()
         self.__deferred_accesses: List[DeferredAccess] = []
-        self.__top_level_attribute_stack: List[Optional[cst.Attribute]] = [None]
+        self.__top_level_attribute_stack: List[cst.Attribute | None] = [None]
         self.__in_annotation_stack: List[bool] = [False]
         self.__in_type_hint_stack: List[bool] = [False]
         self.__in_ignored_subscript: Set[cst.Subscript] = set()
-        self.__last_string_annotation: Optional[cst.BaseString] = None
+        self.__last_string_annotation: cst.BaseString | None = None
         self.__ignore_annotation: int = 0
 
     @contextmanager
     def _new_scope(
-        self, kind: Type[LocalScope], node: cst.CSTNode, name: Optional[str] = None
+        self, kind: Type[LocalScope], node: cst.CSTNode, name: str | None = None
     ) -> Iterator[None]:
         parent_scope = self.scope
         self.scope = kind(parent_scope, node, name)
@@ -872,7 +861,7 @@ class ScopeVisitor(cst.CSTVisitor):
         finally:
             self.scope = current_scope
 
-    def _visit_import_alike(self, node: Union[cst.Import, cst.ImportFrom]) -> bool:
+    def _visit_import_alike(self, node: cst.Import | cst.ImportFrom) -> bool:
         names = node.names
         if isinstance(names, cst.ImportStar):
             return False
@@ -894,13 +883,13 @@ class ScopeVisitor(cst.CSTVisitor):
                 )
         return False
 
-    def visit_Import(self, node: cst.Import) -> Optional[bool]:
+    def visit_Import(self, node: cst.Import) -> bool | None:
         return self._visit_import_alike(node)
 
-    def visit_ImportFrom(self, node: cst.ImportFrom) -> Optional[bool]:
+    def visit_ImportFrom(self, node: cst.ImportFrom) -> bool | None:
         return self._visit_import_alike(node)
 
-    def visit_Attribute(self, node: cst.Attribute) -> Optional[bool]:
+    def visit_Attribute(self, node: cst.Attribute) -> bool | None:
         if self.__top_level_attribute_stack[-1] is None:
             self.__top_level_attribute_stack[-1] = node
         node.value.visit(self)  # explicitly not visiting attr
@@ -908,7 +897,7 @@ class ScopeVisitor(cst.CSTVisitor):
             self.__top_level_attribute_stack[-1] = None
         return False
 
-    def visit_Call(self, node: cst.Call) -> Optional[bool]:
+    def visit_Call(self, node: cst.Call) -> bool | None:
         self.__top_level_attribute_stack.append(None)
         self.__in_type_hint_stack.append(False)
         qnames = {qn.name for qn in self.scope.get_qualified_names_for(node)}
@@ -933,21 +922,21 @@ class ScopeVisitor(cst.CSTVisitor):
         self.__top_level_attribute_stack.pop()
         self.__in_type_hint_stack.pop()
 
-    def visit_Annotation(self, node: cst.Annotation) -> Optional[bool]:
+    def visit_Annotation(self, node: cst.Annotation) -> bool | None:
         self.__in_annotation_stack.append(True)
 
     def leave_Annotation(self, original_node: cst.Annotation) -> None:
         self.__in_annotation_stack.pop()
 
-    def visit_SimpleString(self, node: cst.SimpleString) -> Optional[bool]:
+    def visit_SimpleString(self, node: cst.SimpleString) -> bool | None:
         self._handle_string_annotation(node)
         return False
 
-    def visit_ConcatenatedString(self, node: cst.ConcatenatedString) -> Optional[bool]:
+    def visit_ConcatenatedString(self, node: cst.ConcatenatedString) -> bool | None:
         return not self._handle_string_annotation(node)
 
     def _handle_string_annotation(
-        self, node: Union[cst.SimpleString, cst.ConcatenatedString]
+        self, node: cst.SimpleString | cst.ConcatenatedString
     ) -> bool:
         """Returns whether it successfully handled the string annotation"""
         if (
@@ -970,7 +959,7 @@ class ScopeVisitor(cst.CSTVisitor):
                 return True
         return False
 
-    def visit_Subscript(self, node: cst.Subscript) -> Optional[bool]:
+    def visit_Subscript(self, node: cst.Subscript) -> bool | None:
         in_type_hint = False
         if isinstance(node.value, cst.Name):
             qnames = {qn.name for qn in self.scope.get_qualified_names_for(node.value)}
@@ -986,7 +975,7 @@ class ScopeVisitor(cst.CSTVisitor):
         self.__in_type_hint_stack.pop()
         self.__in_ignored_subscript.discard(original_node)
 
-    def visit_Name(self, node: cst.Name) -> Optional[bool]:
+    def visit_Name(self, node: cst.Name) -> bool | None:
         # not all Name have ExpressionContext
         context = self.provider.get_metadata(ExpressionContextProvider, node, None)
         if context == ExpressionContext.STORE:
@@ -1008,7 +997,7 @@ class ScopeVisitor(cst.CSTVisitor):
                 )
             )
 
-    def visit_FunctionDef(self, node: cst.FunctionDef) -> Optional[bool]:
+    def visit_FunctionDef(self, node: cst.FunctionDef) -> bool | None:
         self.scope.record_assignment(node.name.value, node)
         self.provider.set_metadata(node.name, self.scope)
 
@@ -1031,13 +1020,13 @@ class ScopeVisitor(cst.CSTVisitor):
 
         return False
 
-    def visit_Lambda(self, node: cst.Lambda) -> Optional[bool]:
+    def visit_Lambda(self, node: cst.Lambda) -> bool | None:
         with self._new_scope(FunctionScope, node):
             node.params.visit(self)
             node.body.visit(self)
         return False
 
-    def visit_Param(self, node: cst.Param) -> Optional[bool]:
+    def visit_Param(self, node: cst.Param) -> bool | None:
         self.scope.record_assignment(node.name.value, node)
         self.provider.set_metadata(node.name, self.scope)
         with self._switch_scope(self.scope.parent):
@@ -1054,7 +1043,7 @@ class ScopeVisitor(cst.CSTVisitor):
             value.visit(self)
         return False
 
-    def visit_ClassDef(self, node: cst.ClassDef) -> Optional[bool]:
+    def visit_ClassDef(self, node: cst.ClassDef) -> bool | None:
         self.scope.record_assignment(node.name.value, node)
         self.provider.set_metadata(node.name, self.scope)
         for decorator in node.decorators:
@@ -1081,30 +1070,30 @@ class ScopeVisitor(cst.CSTVisitor):
     def leave_ClassDef_bases(self, node: cst.ClassDef) -> None:
         self.__ignore_annotation -= 1
 
-    def visit_Global(self, node: cst.Global) -> Optional[bool]:
+    def visit_Global(self, node: cst.Global) -> bool | None:
         for name_item in node.names:
             self.scope.record_global_overwrite(name_item.name.value)
         return False
 
-    def visit_Nonlocal(self, node: cst.Nonlocal) -> Optional[bool]:
+    def visit_Nonlocal(self, node: cst.Nonlocal) -> bool | None:
         for name_item in node.names:
             self.scope.record_nonlocal_overwrite(name_item.name.value)
         return False
 
-    def visit_ListComp(self, node: cst.ListComp) -> Optional[bool]:
+    def visit_ListComp(self, node: cst.ListComp) -> bool | None:
         return self._visit_comp_alike(node)
 
-    def visit_SetComp(self, node: cst.SetComp) -> Optional[bool]:
+    def visit_SetComp(self, node: cst.SetComp) -> bool | None:
         return self._visit_comp_alike(node)
 
-    def visit_DictComp(self, node: cst.DictComp) -> Optional[bool]:
+    def visit_DictComp(self, node: cst.DictComp) -> bool | None:
         return self._visit_comp_alike(node)
 
-    def visit_GeneratorExp(self, node: cst.GeneratorExp) -> Optional[bool]:
+    def visit_GeneratorExp(self, node: cst.GeneratorExp) -> bool | None:
         return self._visit_comp_alike(node)
 
     def _visit_comp_alike(
-        self, node: Union[cst.ListComp, cst.SetComp, cst.DictComp, cst.GeneratorExp]
+        self, node: cst.ListComp | cst.SetComp | cst.DictComp | cst.GeneratorExp
     ) -> bool:
         """
         Cheat sheet: `[elt for target in iter if ifs]`
@@ -1159,7 +1148,7 @@ class ScopeVisitor(cst.CSTVisitor):
                 node.elt.visit(self)
         return False
 
-    def visit_For(self, node: cst.For) -> Optional[bool]:
+    def visit_For(self, node: cst.For) -> bool | None:
         node.target.visit(self)
         self.scope._assignment_count += 1
         for child in [node.iter, node.body, node.orelse, node.asynchronous]:
@@ -1207,7 +1196,7 @@ class ScopeVisitor(cst.CSTVisitor):
             self.scope._assignment_count += 1
         super().on_leave(original_node)
 
-    def visit_TypeAlias(self, node: cst.TypeAlias) -> Optional[bool]:
+    def visit_TypeAlias(self, node: cst.TypeAlias) -> bool | None:
         self.scope.record_assignment(node.name.value, node)
 
         with self._new_scope(AnnotationScope, node, None):
@@ -1217,7 +1206,7 @@ class ScopeVisitor(cst.CSTVisitor):
 
         return False
 
-    def visit_TypeVar(self, node: cst.TypeVar) -> Optional[bool]:
+    def visit_TypeVar(self, node: cst.TypeVar) -> bool | None:
         self.scope.record_assignment(node.name.value, node)
 
         if node.bound is not None:
@@ -1225,11 +1214,11 @@ class ScopeVisitor(cst.CSTVisitor):
 
         return False
 
-    def visit_TypeVarTuple(self, node: cst.TypeVarTuple) -> Optional[bool]:
+    def visit_TypeVarTuple(self, node: cst.TypeVarTuple) -> bool | None:
         self.scope.record_assignment(node.name.value, node)
         return False
 
-    def visit_ParamSpec(self, node: cst.ParamSpec) -> Optional[bool]:
+    def visit_ParamSpec(self, node: cst.ParamSpec) -> bool | None:
         self.scope.record_assignment(node.name.value, node)
         return False
 
@@ -1248,7 +1237,7 @@ class ScopeProvider(BatchableMetadataProvider[Optional[Scope]]):
 
     METADATA_DEPENDENCIES = (ExpressionContextProvider,)
 
-    def visit_Module(self, node: cst.Module) -> Optional[bool]:
+    def visit_Module(self, node: cst.Module) -> bool | None:
         visitor = ScopeVisitor(self)
         node.visit(visitor)
         visitor.infer_accesses()

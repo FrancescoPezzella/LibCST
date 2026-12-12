@@ -3,7 +3,6 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
-from typing import Union
 
 import libcst as cst
 from libcst.codemod import CodemodTest, VisitorBasedCodemodCommand
@@ -110,7 +109,7 @@ class TestRemoveUnusedImportByNodeHelper(CodemodTest):
                 self,
                 original_node: cst.SimpleStatementLine,
                 updated_node: cst.SimpleStatementLine,
-            ) -> Union[cst.RemovalSentinel, cst.SimpleStatementLine]:
+            ) -> cst.RemovalSentinel | cst.SimpleStatementLine:
                 # Remove any statement that calls bar()
                 if cst.matchers.matches(
                     updated_node,

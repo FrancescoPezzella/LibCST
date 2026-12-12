@@ -6,10 +6,12 @@
 
 import itertools
 import re
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from io import BytesIO
+from re import Pattern
 from tokenize import detect_encoding as py_tokenize_detect_encoding
-from typing import FrozenSet, Iterable, Iterator, Pattern, Set, Tuple, Union
+from typing import FrozenSet, Set, Tuple
 
 from libcst._nodes.whitespace import NEWLINE_RE
 from libcst._parser.parso.python.token import PythonTokenTypes, TokenType
@@ -36,7 +38,7 @@ class ConfigDetectionResult:
     tokens: Iterator[Token]
 
 
-def _detect_encoding(source: Union[str, bytes]) -> str:
+def _detect_encoding(source: str | bytes) -> str:
     """
     Detects the encoding from the presence of a UTF-8 BOM or an encoding cookie as
     specified in PEP 263.
@@ -115,7 +117,7 @@ def _detect_future_imports(tokens: Iterable[Token]) -> FrozenSet[str]:
 
 
 def convert_to_utf8(
-    source: Union[str, bytes], *, partial: PartialParserConfig
+    source: str | bytes, *, partial: PartialParserConfig
 ) -> Tuple[str, str]:
     """
     Returns an (original encoding, converted source) tuple.
@@ -132,7 +134,7 @@ def convert_to_utf8(
 
 
 def detect_config(
-    source: Union[str, bytes],
+    source: str | bytes,
     *,
     partial: PartialParserConfig,
     detect_trailing_newline: bool,

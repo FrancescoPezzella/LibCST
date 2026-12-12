@@ -3,15 +3,10 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-import sys
+from collections.abc import Callable
 from concurrent.futures import Executor, Future
 from types import TracebackType
-from typing import Callable, Optional, Type, TypeVar
-
-if sys.version_info >= (3, 10):  # noqa: UP036
-    from typing import ParamSpec
-else:
-    from typing_extensions import ParamSpec
+from typing import ParamSpec, Type, TypeVar
 
 Return = TypeVar("Return")
 Params = ParamSpec("Params")
@@ -42,8 +37,8 @@ class DummyExecutor(Executor):
 
     def __exit__(
         self,
-        exc_type: Optional[Type[BaseException]],
-        exc_val: Optional[BaseException],
-        exc_tb: Optional[TracebackType],
+        exc_type: Type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
     ) -> None:
         pass

@@ -6,8 +6,10 @@
 import inspect
 import re
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Literal, Optional, Pattern, Sequence, Union
+from re import Pattern
+from typing import Literal, Optional, Union
 
 from libcst import CSTLogicError
 
@@ -83,7 +85,7 @@ class BaseSuite(CSTNode, ABC):
 
     __slots__ = ()
 
-    body: Union[Sequence["BaseStatement"], Sequence["BaseSmallStatement"]]
+    body: Sequence["BaseStatement"] | Sequence["BaseSmallStatement"]
 
 
 class BaseStatement(CSTNode, ABC):
@@ -110,7 +112,7 @@ class BaseSmallStatement(CSTNode, ABC):
     #: :class:`SimpleStatementSuite`, but all other small statements inside a simple
     #: statement must contain a semicolon to disambiguate multiple small statements
     #: on the same line.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     @abstractmethod
     def _codegen_impl(
@@ -134,7 +136,7 @@ class Del(BaseSmallStatement):
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         if (
@@ -179,7 +181,7 @@ class Pass(BaseSmallStatement):
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "Pass":
         return Pass(
@@ -210,7 +212,7 @@ class Break(BaseSmallStatement):
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "Break":
         return Break(
@@ -241,7 +243,7 @@ class Continue(BaseSmallStatement):
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "Continue":
         return Continue(
@@ -270,17 +272,15 @@ class Return(BaseSmallStatement):
     """
 
     #: The optional expression that will be evaluated and returned.
-    value: Optional[BaseExpression] = None
+    value: BaseExpression | None = None
 
     #: Optional whitespace after the ``return`` keyword before the optional
     #: value expression.
-    whitespace_after_return: Union[SimpleWhitespace, MaybeSentinel] = (
-        MaybeSentinel.DEFAULT
-    )
+    whitespace_after_return: SimpleWhitespace | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         value = self.value
@@ -342,7 +342,7 @@ class Expr(BaseSmallStatement):
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "Expr":
         return Expr(
@@ -675,7 +675,7 @@ class IndentedBlock(BaseSuite):
     #: A string represents a specific indentation. A ``None`` value uses the modules's
     #: default indentation. This is included because indentation is allowed to be
     #: inconsistent across a file, just not ambiguously.
-    indent: Optional[str] = None
+    indent: str | None = None
 
     #: Any trailing comments or lines after the dedent that are owned by this indented
     #: block. Statements own preceeding and same-line trailing comments, but not
@@ -743,7 +743,7 @@ class AsName(CSTNode):
     """
 
     #: Identifier that the parent node will be aliased to.
-    name: Union[Name, Tuple, List]
+    name: Name | Tuple | List
 
     #: Whitespace between the parent node and the ``as`` keyword.
     whitespace_before_as: BaseParenthesizableWhitespace = SimpleWhitespace.field(" ")
@@ -790,10 +790,10 @@ class ExceptHandler(CSTNode):
 
     #: The type of exception this catches. Can be a tuple in some cases,
     #: or ``None`` if the code is catching all exceptions.
-    type: Optional[BaseExpression] = None
+    type: BaseExpression | None = None
 
     #: The optional name that a caught exception is assigned to.
-    name: Optional[AsName] = None
+    name: AsName | None = None
 
     #: Sequence of empty lines appearing before this compound statement line.
     leading_lines: Sequence[EmptyLine] = ()
@@ -882,7 +882,7 @@ class ExceptStarHandler(CSTNode):
     type: BaseExpression
 
     #: The optional name that a caught exception is assigned to.
-    name: Optional[AsName] = None
+    name: AsName | None = None
 
     #: Sequence of empty lines appearing before this compound statement line.
     leading_lines: Sequence[EmptyLine] = ()
@@ -1000,10 +1000,10 @@ class Try(BaseCompoundStatement):
     handlers: Sequence[ExceptHandler] = ()
 
     #: An optional else case.
-    orelse: Optional[Else] = None
+    orelse: Else | None = None
 
     #: An optional finally case.
-    finalbody: Optional[Finally] = None
+    finalbody: Finally | None = None
 
     #: Sequence of empty lines appearing before this compound statement line.
     leading_lines: Sequence[EmptyLine] = ()
@@ -1079,10 +1079,10 @@ class TryStar(BaseCompoundStatement):
     handlers: Sequence[ExceptStarHandler]
 
     #: An optional else case.
-    orelse: Optional[Else] = None
+    orelse: Else | None = None
 
     #: An optional finally case.
-    finalbody: Optional[Finally] = None
+    finalbody: Finally | None = None
 
     #: Sequence of empty lines appearing before this compound statement line.
     leading_lines: Sequence[EmptyLine] = ()
@@ -1143,16 +1143,16 @@ class ImportAlias(CSTNode):
     """
 
     #: Name or Attribute node representing the object we are importing.
-    name: Union[Attribute, Name]
+    name: Attribute | Name
 
     #: Local alias we will import the above object as.
-    asname: Optional[AsName] = None
+    asname: AsName | None = None
 
     #: Any trailing comma that appears after this import. This is optional for the
     #: last :class:`ImportAlias` in a :class:`Import` or :class:`ImportFrom`, but all
     #: other import aliases inside an import must contain a comma to disambiguate
     #: multiple imports.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         asname = self.asname
@@ -1209,7 +1209,7 @@ class ImportAlias(CSTNode):
         return self._name(self.name)
 
     @property
-    def evaluated_alias(self) -> Optional[str]:
+    def evaluated_alias(self) -> str | None:
         """
         Returns the string name for any alias that this :class:`ImportAlias`
         has. If there is no ``asname`` attribute, this returns ``None``.
@@ -1232,7 +1232,7 @@ class Import(BaseSmallStatement):
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: The whitespace that appears after the ``import`` keyword but before
     #: the first import alias.
@@ -1286,24 +1286,24 @@ class ImportFrom(BaseSmallStatement):
 
     #: Name or Attribute node representing the module we're importing from.
     #: This is optional as :class:`ImportFrom` allows purely relative imports.
-    module: Optional[Union[Attribute, Name]]
+    module: Attribute | Name | None
 
     #: One or more names that are being imported from the specified module,
     #: with optional local aliases.
-    names: Union[Sequence[ImportAlias], ImportStar]
+    names: Sequence[ImportAlias] | ImportStar
 
     #: Sequence of :class:`Dot` nodes indicating relative import level.
     relative: Sequence[Dot] = ()
 
     #: Optional open parenthesis for multi-line import continuation.
-    lpar: Optional[LeftParen] = None
+    lpar: LeftParen | None = None
 
     #: Optional close parenthesis for multi-line import continuation.
-    rpar: Optional[RightParen] = None
+    rpar: RightParen | None = None
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: The whitespace that appears after the ``from`` keyword but before
     #: the module and any relative import dots.
@@ -1439,7 +1439,7 @@ class LazyImport(BaseSmallStatement):
     names: Sequence[ImportAlias]
 
     #: Optional semicolon when this is used in a statement line.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: The whitespace between ``lazy`` and ``import``.
     whitespace_after_lazy: SimpleWhitespace = SimpleWhitespace.field(" ")
@@ -1500,22 +1500,22 @@ class LazyImportFrom(BaseSmallStatement):
     """
 
     #: Name or Attribute node representing the module we're importing from.
-    module: Optional[Union[Attribute, Name]]
+    module: Attribute | Name | None
 
     #: One or more names being imported lazily.
-    names: Union[Sequence[ImportAlias], ImportStar]
+    names: Sequence[ImportAlias] | ImportStar
 
     #: Sequence of :class:`Dot` nodes indicating relative import level.
     relative: Sequence[Dot] = ()
 
     #: Optional open parenthesis for multi-line import continuation.
-    lpar: Optional[LeftParen] = None
+    lpar: LeftParen | None = None
 
     #: Optional close parenthesis for multi-line import continuation.
-    rpar: Optional[RightParen] = None
+    rpar: RightParen | None = None
 
     #: Optional semicolon when this is used in a statement line.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: The whitespace between ``lazy`` and ``from``.
     whitespace_after_lazy: SimpleWhitespace = SimpleWhitespace.field(" ")
@@ -1691,7 +1691,7 @@ class Assign(BaseSmallStatement):
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         if len(self.targets) == 0:
@@ -1740,14 +1740,14 @@ class AnnAssign(BaseSmallStatement):
     annotation: Annotation
 
     #: The optional expression being assigned to the target.
-    value: Optional[BaseExpression] = None
+    value: BaseExpression | None = None
 
     #: The equals sign used to denote assignment if there is a value.
-    equal: Union[AssignEqual, MaybeSentinel] = MaybeSentinel.DEFAULT
+    equal: AssignEqual | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         if self.value is None and isinstance(self.equal, AssignEqual):
@@ -1805,7 +1805,7 @@ class AugAssign(BaseSmallStatement):
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "AugAssign":
         return AugAssign(
@@ -1881,9 +1881,9 @@ class Decorator(CSTNode):
 
 
 def get_docstring_impl(
-    body: Union[BaseSuite, Sequence[Union[SimpleStatementLine, BaseCompoundStatement]]],
+    body: BaseSuite | Sequence[SimpleStatementLine | BaseCompoundStatement],
     clean: bool,
-) -> Optional[str]:
+) -> str | None:
     """
     Implementation Reference:
     - :func:`ast.get_docstring` https://docs.python.org/3/library/ast.html#ast.get_docstring
@@ -1938,10 +1938,10 @@ class FunctionDef(BaseCompoundStatement):
     decorators: Sequence[Decorator] = ()
 
     #: An optional return annotation, if the function is annotated.
-    returns: Optional[Annotation] = None
+    returns: Annotation | None = None
 
     #: Optional async modifier, if this is an async function.
-    asynchronous: Optional[Asynchronous] = None
+    asynchronous: Asynchronous | None = None
 
     #: Leading empty lines and comments before the first decorator. We
     #: assume any comments before the first decorator are owned by the
@@ -2064,7 +2064,7 @@ class FunctionDef(BaseCompoundStatement):
             state.add_token(":")
             self.body._codegen(state)
 
-    def get_docstring(self, clean: bool = True) -> Optional[str]:
+    def get_docstring(self, clean: bool = True) -> str | None:
         """
         When docstring is available, returns a :func:`inspect.cleandoc` cleaned docstring.
         Otherwise, returns ``None``.
@@ -2095,10 +2095,10 @@ class ClassDef(BaseCompoundStatement):
     decorators: Sequence[Decorator] = ()
 
     #: Optional open parenthesis used when there are bases or keywords.
-    lpar: Union[LeftParen, MaybeSentinel] = MaybeSentinel.DEFAULT
+    lpar: LeftParen | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Optional close parenthesis used when there are bases or keywords.
-    rpar: Union[RightParen, MaybeSentinel] = MaybeSentinel.DEFAULT
+    rpar: RightParen | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Leading empty lines and comments before the first decorator. We
     #: assume any comments before the first decorator are owned by the
@@ -2241,7 +2241,7 @@ class ClassDef(BaseCompoundStatement):
             state.add_token(":")
             self.body._codegen(state)
 
-    def get_docstring(self, clean: bool = True) -> Optional[str]:
+    def get_docstring(self, clean: bool = True) -> str | None:
         """
         Returns a :func:`inspect.cleandoc` cleaned docstring if the docstring is available, ``None`` otherwise.
         """
@@ -2260,11 +2260,11 @@ class WithItem(CSTNode):
 
     #: Variable to assign the context manager to, if it is needed in the
     #: :class:`With` body.
-    asname: Optional[AsName] = None
+    asname: AsName | None = None
 
     #: This is forbidden for the last :class:`WithItem` in a :class:`With`, but all
     #: other items inside a with block must contain a comma to separate them.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         asname = self.asname
@@ -2310,16 +2310,16 @@ class With(BaseCompoundStatement):
     body: BaseSuite
 
     #: Optional async modifier if this is an ``async with`` statement.
-    asynchronous: Optional[Asynchronous] = None
+    asynchronous: Asynchronous | None = None
 
     #: Sequence of empty lines appearing before this with statement.
     leading_lines: Sequence[EmptyLine] = ()
 
     #: Optional open parenthesis for multi-line with bindings
-    lpar: Union[LeftParen, MaybeSentinel] = MaybeSentinel.DEFAULT
+    lpar: LeftParen | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Optional close parenthesis for multi-line with bindings
-    rpar: Union[RightParen, MaybeSentinel] = MaybeSentinel.DEFAULT
+    rpar: RightParen | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Whitespace after the ``with`` keyword and before the first item.
     whitespace_after_with: SimpleWhitespace = SimpleWhitespace.field(" ")
@@ -2436,10 +2436,10 @@ class For(BaseCompoundStatement):
 
     #: An optional else case which will be executed if there is no
     #: :class:`Break` statement encountered while looping.
-    orelse: Optional[Else] = None
+    orelse: Else | None = None
 
     #: Optional async modifier, if this is an `async for` statement.
-    asynchronous: Optional[Asynchronous] = None
+    asynchronous: Asynchronous | None = None
 
     #: Sequence of empty lines appearing before this for statement.
     leading_lines: Sequence[EmptyLine] = ()
@@ -2547,7 +2547,7 @@ class While(BaseCompoundStatement):
 
     #: An optional else case which will be executed if there is no
     #: :class:`Break` statement encountered while looping.
-    orelse: Optional[Else] = None
+    orelse: Else | None = None
 
     #: Sequence of empty lines appearing before this while statement.
     leading_lines: Sequence[EmptyLine] = ()
@@ -2609,20 +2609,18 @@ class Raise(BaseSmallStatement):
     """
 
     #: The exception that we should raise.
-    exc: Optional[BaseExpression] = None
+    exc: BaseExpression | None = None
 
     #: Optionally, a ``from cause`` clause to allow us to raise an exception
     #: out of another exception's context.
-    cause: Optional[From] = None
+    cause: From | None = None
 
     #: Any whitespace appearing between the ``raise`` keyword and the exception.
-    whitespace_after_raise: Union[SimpleWhitespace, MaybeSentinel] = (
-        MaybeSentinel.DEFAULT
-    )
+    whitespace_after_raise: SimpleWhitespace | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         # Validate correct construction
@@ -2704,17 +2702,17 @@ class Assert(BaseSmallStatement):
     test: BaseExpression
 
     #: The optional message to display if the test evaluates to a falsey value.
-    msg: Optional[BaseExpression] = None
+    msg: BaseExpression | None = None
 
     #: A comma separating test and message, if there is a message.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Whitespace appearing after the ``assert`` keyword and before the test.
     whitespace_after_assert: SimpleWhitespace = SimpleWhitespace.field(" ")
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         # Validate whitespace
@@ -2781,7 +2779,7 @@ class NameItem(CSTNode):
     #: This is forbidden for the last :class:`NameItem` in a
     #: :class:`Global`/:class:`Nonlocal`, but all other tems inside a ``global`` or
     #: ``nonlocal`` statement must contain a comma to separate them.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         # No parens around names here
@@ -2820,7 +2818,7 @@ class Global(BaseSmallStatement):
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         if len(self.names) == 0:
@@ -2878,7 +2876,7 @@ class Nonlocal(BaseSmallStatement):
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         if len(self.names) == 0:
@@ -2962,7 +2960,7 @@ class Match(BaseCompoundStatement):
     #: A string represents a specific indentation. A ``None`` value uses the modules's
     #: default indentation. This is included because indentation is allowed to be
     #: inconsistent across a file, just not ambiguously.
-    indent: Optional[str] = None
+    indent: str | None = None
 
     #: Any trailing comments or lines after the dedent that are owned by this match
     #: block. Statements own preceeding and same-line trailing comments, but not
@@ -3046,7 +3044,7 @@ class MatchCase(CSTNode):
     body: BaseSuite
 
     #: Optional expression that will be evaluated if ``pattern`` matches ``subject``.
-    guard: Optional[BaseExpression] = None
+    guard: BaseExpression | None = None
 
     #: Sequence of empty lines appearing before this case block.
     leading_lines: Sequence[EmptyLine] = ()
@@ -3195,7 +3193,7 @@ class MatchSequenceElement(CSTNode):
     value: MatchPattern
 
     #: An optional trailing comma.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _visit_and_replace_children(
         self, visitor: CSTVisitorT
@@ -3228,10 +3226,10 @@ class MatchStar(CSTNode):
     """
 
     #: The name of the pattern binding. A ``None`` value represents ``*_``.
-    name: Optional[Name] = None
+    name: Name | None = None
 
     #: An optional trailing comma.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Optional whitespace between the star and the name.
     whitespace_before_name: BaseParenthesizableWhitespace = SimpleWhitespace.field("")
@@ -3276,7 +3274,7 @@ class MatchSequence(MatchPattern, ABC):
     __slots__ = ()
 
     #: Patterns to be matched against the subject elements if it is a sequence.
-    patterns: Sequence[Union[MatchSequenceElement, MatchStar]]
+    patterns: Sequence[MatchSequenceElement | MatchStar]
 
 
 @add_slots
@@ -3288,13 +3286,13 @@ class MatchList(MatchSequence):
     """
 
     #: Patterns to be matched against the subject elements if it is a sequence.
-    patterns: Sequence[Union[MatchSequenceElement, MatchStar]]
+    patterns: Sequence[MatchSequenceElement | MatchStar]
 
     #: An optional left bracket. If missing, this is an open sequence pattern.
-    lbracket: Optional[LeftSquareBracket] = None
+    lbracket: LeftSquareBracket | None = None
 
     #: An optional left bracket. If missing, this is an open sequence pattern.
-    rbracket: Optional[RightSquareBracket] = None
+    rbracket: RightSquareBracket | None = None
 
     #: Parenthesis at the beginning of the node
     lpar: Sequence[LeftParen] = ()
@@ -3344,7 +3342,7 @@ class MatchTuple(MatchSequence):
     """
 
     #: Patterns to be matched against the subject elements if it is a sequence.
-    patterns: Sequence[Union[MatchSequenceElement, MatchStar]]
+    patterns: Sequence[MatchSequenceElement | MatchStar]
 
     #: Parenthesis at the beginning of the node
     lpar: Sequence[LeftParen] = field(default_factory=lambda: (LeftParen(),))
@@ -3391,7 +3389,7 @@ class MatchMappingElement(CSTNode):
     pattern: MatchPattern
 
     #: An optional trailing comma.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Whitespace between ``key`` and the colon.
     whitespace_before_colon: BaseParenthesizableWhitespace = SimpleWhitespace.field("")
@@ -3445,13 +3443,13 @@ class MatchMapping(MatchPattern):
     rbrace: RightCurlyBrace = RightCurlyBrace.field()
 
     #: An optional name to capture the remaining elements of the mapping.
-    rest: Optional[Name] = None
+    rest: Name | None = None
 
     #: Optional whitespace between stars and ``rest``.
     whitespace_before_rest: SimpleWhitespace = SimpleWhitespace.field("")
 
     #: An optional trailing comma attached to ``rest``.
-    trailing_comma: Optional[Comma] = None
+    trailing_comma: Comma | None = None
 
     #: Parenthesis at the beginning of the node
     lpar: Sequence[LeftParen] = ()
@@ -3511,7 +3509,7 @@ class MatchKeywordElement(CSTNode):
     pattern: MatchPattern
 
     #: An optional trailing comma.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Whitespace between ``key`` and the equals sign.
     whitespace_before_equal: BaseParenthesizableWhitespace = SimpleWhitespace.field("")
@@ -3628,22 +3626,22 @@ class MatchAs(MatchPattern):
 
     #: The match pattern that the subject will be matched against. If this is ``None``,
     #: the node represents a capture pattern (i.e. a bare name) and will always succeed.
-    pattern: Optional[MatchPattern] = None
+    pattern: MatchPattern | None = None
 
     #: The name that will be bound if the pattern is successful. If this is ``None``,
     #: ``pattern`` must also be ``None`` and the node represents the wildcard pattern
     #: (i.e. ``_``).
-    name: Optional[Name] = None
+    name: Name | None = None
 
     #: Whitespace between ``pattern`` and the ``as`` keyword (if ``pattern`` is not
     #: ``None``)
-    whitespace_before_as: Union[BaseParenthesizableWhitespace, MaybeSentinel] = (
+    whitespace_before_as: BaseParenthesizableWhitespace | MaybeSentinel = (
         MaybeSentinel.DEFAULT
     )
 
     #: Whitespace between the ``as`` keyword and ``name`` (if ``pattern`` is not
     #: ``None``)
-    whitespace_after_as: Union[BaseParenthesizableWhitespace, MaybeSentinel] = (
+    whitespace_after_as: BaseParenthesizableWhitespace | MaybeSentinel = (
         MaybeSentinel.DEFAULT
     )
 
@@ -3711,7 +3709,7 @@ class MatchOrElement(CSTNode):
     pattern: MatchPattern
 
     #: An optional ``|`` separator.
-    separator: Union[BitOr, MaybeSentinel] = MaybeSentinel.DEFAULT
+    separator: BitOr | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "MatchOrElement":
         return MatchOrElement(
@@ -3775,12 +3773,12 @@ class TypeVar(CSTNode):
     name: Name
 
     #: An optional bound on the type.
-    bound: Optional[BaseExpression] = None
+    bound: BaseExpression | None = None
 
     #: The colon used to separate the name and bound. If not specified,
     #: :class:`MaybeSentinel` will be replaced with a colon if there is a bound,
     #: otherwise will be left empty.
-    colon: Union[Colon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    colon: Colon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _codegen_impl(self, state: CodegenState) -> None:
         with state.record_syntactic_position(self):
@@ -3873,14 +3871,14 @@ class TypeParam(CSTNode):
     """
 
     #: The actual parameter.
-    param: Union[TypeVar, TypeVarTuple, ParamSpec]
+    param: TypeVar | TypeVarTuple | ParamSpec
 
     #: A trailing comma. If one is not provided, :class:`MaybeSentinel` will be replaced
     #: with a comma only if a comma is required.
-    comma: Union[Comma, MaybeSentinel] = MaybeSentinel.DEFAULT
+    comma: Comma | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: The equal sign used to denote assignment if there is a default.
-    equal: Union[AssignEqual, MaybeSentinel] = MaybeSentinel.DEFAULT
+    equal: AssignEqual | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: The star used to denote a variadic default
     star: Literal["", "*"] = ""
@@ -3889,7 +3887,7 @@ class TypeParam(CSTNode):
     whitespace_after_star: SimpleWhitespace = SimpleWhitespace.field("")
 
     #: Any optional default value, used when the argument is not supplied.
-    default: Optional[BaseExpression] = None
+    default: BaseExpression | None = None
 
     def _codegen_impl(self, state: CodegenState, default_comma: bool = False) -> None:
         self.param._codegen(state)
@@ -3987,7 +3985,7 @@ class TypeAlias(BaseSmallStatement):
     value: BaseExpression
 
     #: An optional list of type parameters, specified after the name.
-    type_parameters: Optional[TypeParameters] = None
+    type_parameters: TypeParameters | None = None
 
     #: Whitespace between the ``type`` soft keyword and the name.
     whitespace_after_type: SimpleWhitespace = SimpleWhitespace.field(" ")
@@ -3995,14 +3993,12 @@ class TypeAlias(BaseSmallStatement):
     #: Whitespace between the name and the type parameters (if they exist) or the ``=``.
     #: If not specified, :class:`MaybeSentinel` will be replaced with a single space if
     #: there are no type parameters, otherwise no spaces.
-    whitespace_after_name: Union[SimpleWhitespace, MaybeSentinel] = (
-        MaybeSentinel.DEFAULT
-    )
+    whitespace_after_name: SimpleWhitespace | MaybeSentinel = MaybeSentinel.DEFAULT
 
     #: Whitespace between the type parameters and the ``=``. Always empty if there are
     #: no type parameters. If not specified, :class:`MaybeSentinel` will be replaced
     #: with a single space if there are type parameters.
-    whitespace_after_type_parameters: Union[SimpleWhitespace, MaybeSentinel] = (
+    whitespace_after_type_parameters: SimpleWhitespace | MaybeSentinel = (
         MaybeSentinel.DEFAULT
     )
 
@@ -4011,7 +4007,7 @@ class TypeAlias(BaseSmallStatement):
 
     #: Optional semicolon when this is used in a statement line. This semicolon
     #: owns the whitespace on both sides of it when it is used.
-    semicolon: Union[Semicolon, MaybeSentinel] = MaybeSentinel.DEFAULT
+    semicolon: Semicolon | MaybeSentinel = MaybeSentinel.DEFAULT
 
     def _validate(self) -> None:
         if (

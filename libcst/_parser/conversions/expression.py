@@ -1198,12 +1198,10 @@ def _convert_testlist_comp(
     config: ParserConfig,
     children: typing.Sequence[typing.Any],
     single_child_is_sequence: bool,
-    sequence_type: typing.Union[
-        typing.Type[Tuple], typing.Type[List], typing.Type[Set]
-    ],
-    comprehension_type: typing.Union[
-        typing.Type[GeneratorExp], typing.Type[ListComp], typing.Type[SetComp]
-    ],
+    sequence_type: typing.Type[Tuple] | typing.Type[List] | typing.Type[Set],
+    comprehension_type: (
+        typing.Type[GeneratorExp] | typing.Type[ListComp] | typing.Type[SetComp]
+    ),
 ) -> typing.Any:
     # This is either a single-element list, or the second token is a comma, so we're not
     # in a generator.
@@ -1238,9 +1236,7 @@ def _convert_sequencelike(
     config: ParserConfig,
     children: typing.Sequence[typing.Any],
     single_child_is_sequence: bool,
-    sequence_type: typing.Union[
-        typing.Type[Tuple], typing.Type[List], typing.Type[Set]
-    ],
+    sequence_type: typing.Type[Tuple] | typing.Type[List] | typing.Type[Set],
 ) -> typing.Any:
     if not single_child_is_sequence and len(children) == 1:
         return children[0]
@@ -1320,7 +1316,7 @@ def _convert_dict_element(
     config: ParserConfig,
     children_iter: typing.Iterator[typing.Any],
     last_child: typing.Any,
-) -> typing.Union[DictElement, StarredDictElement]:
+) -> DictElement | StarredDictElement:
     first = next(children_iter)
     if isinstance(first, Token) and first.string == "**":
         expr = next(children_iter)

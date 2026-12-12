@@ -7,8 +7,8 @@
 Provides the implementation of `CSTNode.deep_equals`.
 """
 
+from collections.abc import Sequence
 from dataclasses import fields
-from typing import Sequence
 
 from libcst._nodes.base import CSTNode
 

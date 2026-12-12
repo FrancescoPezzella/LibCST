@@ -3,7 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
 import libcst as cst
 from libcst import parse_statement
@@ -129,7 +129,7 @@ class IndentedBlockTest(CSTNodeTest):
         self,
         node: cst.CSTNode,
         code: str,
-        parser: Optional[Callable[[str], cst.CSTNode]],
+        parser: Callable[[str], cst.CSTNode] | None,
     ) -> None:
         self.validate_node(node, code, parser)
 

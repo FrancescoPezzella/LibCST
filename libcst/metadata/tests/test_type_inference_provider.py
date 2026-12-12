@@ -8,8 +8,9 @@ import json
 import os
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
-from typing import cast, Mapping, Optional
+from typing import cast
 from unittest import skipIf
 
 import libcst as cst
@@ -55,7 +56,7 @@ def _test_simple_class_helper(test: UnitTest, wrapper: MetadataWrapper) -> None:
 
 @skipIf(sys.platform == "win32", "TypeInferenceProvider doesn't support windows")
 class TypeInferenceProviderTest(UnitTest):
-    maxDiff: Optional[int] = None
+    maxDiff: int | None = None
 
     @classmethod
     def setUpClass(cls) -> None:

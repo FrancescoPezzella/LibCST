@@ -3,7 +3,8 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
-from typing import Dict, Sequence, Union
+from collections.abc import Sequence
+from typing import Dict
 
 import libcst
 import libcst.matchers as m
@@ -40,7 +41,7 @@ class FixPyreDirectivesCommand(VisitorBasedCodemodCommand):
 
     def leave_EmptyLine(
         self, original_node: libcst.EmptyLine, updated_node: libcst.EmptyLine
-    ) -> Union[libcst.EmptyLine, libcst.RemovalSentinel]:
+    ) -> libcst.EmptyLine | libcst.RemovalSentinel:
         # First, find misplaced lines.
         for tag in self.PYRE_TAGS:
             if m.matches(updated_node, m.EmptyLine(comment=m.Comment(f"# pyre-{tag}"))):

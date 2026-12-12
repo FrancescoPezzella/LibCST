@@ -5,20 +5,9 @@
 #
 import inspect
 from abc import ABC
+from collections.abc import Callable, Collection, Iterator, Mapping
 from contextlib import contextmanager
-from typing import (
-    Callable,
-    cast,
-    ClassVar,
-    Collection,
-    Generic,
-    Iterator,
-    Mapping,
-    Type,
-    TYPE_CHECKING,
-    TypeVar,
-    Union,
-)
+from typing import cast, ClassVar, Generic, Type, TYPE_CHECKING, TypeVar
 
 if TYPE_CHECKING:
     # Circular dependency for typing reasons only
@@ -48,7 +37,7 @@ class LazyValue(Generic[_T]):
 
     def __init__(self, callable: Callable[[], _T]) -> None:
         self.callable = callable
-        self.return_value: Union[_T, Type[_UNDEFINED_DEFAULT]] = _UNDEFINED_DEFAULT
+        self.return_value: _T | Type[_UNDEFINED_DEFAULT] = _UNDEFINED_DEFAULT
 
     def __call__(self) -> _T:
         if self.return_value is _UNDEFINED_DEFAULT:

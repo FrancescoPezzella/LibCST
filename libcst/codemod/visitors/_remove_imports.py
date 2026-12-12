@@ -3,7 +3,8 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
+from collections.abc import Iterable, Sequence
+from typing import Any, Dict, List, Set, Tuple
 
 import libcst as cst
 from libcst import CSTLogicError
@@ -64,7 +65,7 @@ class RemovedNodeVisitor(ContextAwareVisitor):
                     asname=import_alias.evaluated_alias,
                 )
 
-    def _visit_name_attr_alike(self, node: Union[cst.Name, cst.Attribute]) -> None:
+    def _visit_name_attr_alike(self, node: cst.Name | cst.Attribute) -> None:
         # Look up the local name of this node.
         local_name = get_full_name_for_node(node)
         if local_name is None:
@@ -185,7 +186,7 @@ class RemoveImportsVisitor(ContextAwareTransformer):
     @staticmethod
     def _get_imports_from_context(
         context: CodemodContext,
-    ) -> List[Tuple[str, Optional[str], Optional[str]]]:
+    ) -> List[Tuple[str, str | None, str | None]]:
         unused_imports = context.scratch.get(RemoveImportsVisitor.CONTEXT_KEY, [])
         if not isinstance(unused_imports, list):
             raise CSTLogicError("Logic error!")
@@ -195,8 +196,8 @@ class RemoveImportsVisitor(ContextAwareTransformer):
     def remove_unused_import(
         context: CodemodContext,
         module: str,
-        obj: Optional[str] = None,
-        asname: Optional[str] = None,
+        obj: str | None = None,
+        asname: str | None = None,
     ) -> None:
         """
         Schedule an import to be removed in a future invocation of this class by
@@ -274,29 +275,27 @@ class RemoveImportsVisitor(ContextAwareTransformer):
     def __init__(
         self,
         context: CodemodContext,
-        unused_imports: Sequence[Tuple[str, Optional[str], Optional[str]]] = (),
+        unused_imports: Sequence[Tuple[str, str | None, str | None]] = (),
     ) -> None:
         # Allow for instantiation from either a context (used when multiple transforms
         # get chained) or from a direct instantiation.
         super().__init__(context)
 
-        all_unused_imports: List[Tuple[str, Optional[str], Optional[str]]] = [
+        all_unused_imports: List[Tuple[str, str | None, str | None]] = [
             *RemoveImportsVisitor._get_imports_from_context(context),
             *unused_imports,
         ]
-        self.unused_module_imports: Dict[str, Optional[str]] = {
+        self.unused_module_imports: Dict[str, str | None] = {
             module: alias for module, obj, alias in all_unused_imports if obj is None
         }
-        self.unused_obj_imports: Dict[str, Set[Tuple[str, Optional[str]]]] = {}
+        self.unused_obj_imports: Dict[str, Set[Tuple[str, str | None]]] = {}
         for module, obj, alias in all_unused_imports:
             if obj is None:
                 continue
             if module not in self.unused_obj_imports:
                 self.unused_obj_imports[module] = set()
             self.unused_obj_imports[module].add((obj, alias))
-        self._unused_imports: Dict[
-            cst.ImportAlias, Union[cst.Import, cst.ImportFrom]
-        ] = {}
+        self._unused_imports: Dict[cst.ImportAlias, cst.Import | cst.ImportFrom] = {}
 
     def visit_Module(self, node: cst.Module) -> None:
         visitor = GatherUnusedImportsVisitor(self.context)
@@ -305,7 +304,7 @@ class RemoveImportsVisitor(ContextAwareTransformer):
 
     def leave_Import(
         self, original_node: cst.Import, updated_node: cst.Import
-    ) -> Union[cst.Import, cst.RemovalSentinel]:
+    ) -> cst.Import | cst.RemovalSentinel:
         names_to_keep = []
         for import_alias in original_node.names:
             if import_alias.evaluated_name not in self.unused_module_imports:
@@ -414,7 +413,7 @@ class RemoveImportsVisitor(ContextAwareTransformer):
 
     def leave_ImportFrom(
         self, original_node: cst.ImportFrom, updated_node: cst.ImportFrom
-    ) -> Union[cst.ImportFrom, cst.RemovalSentinel]:
+    ) -> cst.ImportFrom | cst.RemovalSentinel:
         names = original_node.names
         if isinstance(names, cst.ImportStar):
             # This is a star import, so we won't remove it.

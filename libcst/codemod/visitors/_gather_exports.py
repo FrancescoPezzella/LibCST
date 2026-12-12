@@ -3,7 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
-from typing import Set, Union
+from typing import Set
 
 import libcst as cst
 import libcst.matchers as m
@@ -44,8 +44,8 @@ class GatherExportsVisitor(ContextAwareVisitor):
         # that we have a reasonable place to put implicit objects in the future.
 
         # Internal bookkeeping
-        self._is_assigned_export: Set[Union[cst.Tuple, cst.List, cst.Set]] = set()
-        self._in_assigned_export: Set[Union[cst.Tuple, cst.List, cst.Set]] = set()
+        self._is_assigned_export: Set[cst.Tuple | cst.List | cst.Set] = set()
+        self._in_assigned_export: Set[cst.Tuple | cst.List | cst.Set] = set()
 
     def visit_AnnAssign(self, node: cst.AnnAssign) -> bool:
         value = node.value
@@ -136,7 +136,7 @@ class GatherExportsVisitor(ContextAwareVisitor):
         return False
 
     def _handle_string_export(
-        self, node: Union[cst.SimpleString, cst.ConcatenatedString]
+        self, node: cst.SimpleString | cst.ConcatenatedString
     ) -> None:
         if self._in_assigned_export:
             name = node.evaluated_value

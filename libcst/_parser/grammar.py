@@ -4,8 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 
 import re
+from collections.abc import Iterator, Mapping
 from functools import lru_cache
-from typing import FrozenSet, Iterator, Mapping, Optional, Tuple, Union
+from typing import FrozenSet, Tuple
 
 from libcst._parser.conversions.expression import (
     convert_arg_assign_comp_for,
@@ -288,7 +289,7 @@ def get_grammar_str(version: PythonVersionInfo, future_imports: FrozenSet[str]) 
 @lru_cache
 def get_grammar(
     version: PythonVersionInfo,
-    future_imports: Union[FrozenSet[str], AutoConfig],
+    future_imports: FrozenSet[str] | AutoConfig,
 ) -> "Grammar[TokenType]":
     if isinstance(future_imports, AutoConfig):
         # For easier testing, if not provided assume no __future__ imports
@@ -354,7 +355,7 @@ def _compare_versions(
 
 
 def _should_include(
-    requested_version: Optional[str], actual_version: PythonVersionInfo
+    requested_version: str | None, actual_version: PythonVersionInfo
 ) -> bool:
     if requested_version is None:
         return True
@@ -366,7 +367,7 @@ def _should_include(
 
 
 def _should_include_future(
-    future: Optional[str],
+    future: str | None,
     future_imports: FrozenSet[str],
 ) -> bool:
     if future is None:

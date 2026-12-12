@@ -4,8 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 #
 # pyre-strict
+from collections.abc import Generator
 from functools import partial
-from typing import cast, Generator
+from typing import cast
 
 from libcst.codemod import Codemod, MagicArgsCodemodCommand
 from libcst.codemod.commands.rename import RenameCommand

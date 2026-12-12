@@ -4,8 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import List, Optional, Sequence
+from typing import List
 
 from libcst import BaseStatement, CSTNode, Module
 from libcst._add_slots import add_slots
@@ -106,7 +107,7 @@ class _ReentrantCodegenState(CodegenState):
     indent_size: int = 0
     char_offset: int = 0
     start_offset_stack: List[int] = field(default_factory=list)
-    cached_code: Optional[str] = None
+    cached_code: str | None = None
     trailing_partials: List[CodegenPartial] = field(default_factory=list)
 
     def increase_indent(self, value: str) -> None:

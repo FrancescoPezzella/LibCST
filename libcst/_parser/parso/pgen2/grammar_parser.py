@@ -13,7 +13,8 @@
 # - Type stubs were directly applied.
 # pyre-unsafe
 
-from typing import Generator, List, Optional, Tuple
+from collections.abc import Generator
+from typing import List, Tuple
 
 from libcst._parser.parso.python.token import PythonTokenTypes
 from libcst._parser.parso.python.tokenize import tokenize
@@ -21,9 +22,9 @@ from libcst._parser.parso.utils import parse_version_string
 
 
 class NFAArc:
-    def __init__(self, next_: "NFAState", nonterminal_or_string: Optional[str]) -> None:
+    def __init__(self, next_: "NFAState", nonterminal_or_string: str | None) -> None:
         self.next: NFAState = next_
-        self.nonterminal_or_string: Optional[str] = nonterminal_or_string
+        self.nonterminal_or_string: str | None = nonterminal_or_string
 
     def __repr__(self) -> str:
         return "<%s: %s>" % (self.__class__.__name__, self.nonterminal_or_string)
@@ -35,7 +36,7 @@ class NFAState:
         self.arcs: List[NFAArc] = []
 
     def add_arc(
-        self, next_: "NFAState", nonterminal_or_string: Optional[str] = None
+        self, next_: "NFAState", nonterminal_or_string: str | None = None
     ) -> None:
         self.arcs.append(NFAArc(next_, nonterminal_or_string))
 

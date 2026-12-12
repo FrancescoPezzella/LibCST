@@ -3,13 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-import sys
-
-# PEP 585
-if sys.version_info < (3, 9):  # noqa: UP036
-    from typing import Iterable, Sequence
-else:
-    from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Sequence
 
 from libcst._types import CSTNodeT_co
 

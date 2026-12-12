@@ -6,9 +6,11 @@
 import codecs
 import re
 import sys
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, fields
 from enum import Enum
-from typing import Any, Callable, FrozenSet, List, Mapping, Optional, Pattern, Union
+from re import Pattern
+from typing import Any, FrozenSet, List
 
 from libcst._add_slots import add_slots
 from libcst._nodes.whitespace import NEWLINE_RE
@@ -93,7 +95,7 @@ class PartialParserConfig:
     #: Currently, only Python 3.0, 3.1, 3.3, and Python 3.5 through 3.15
     #: syntax is supported.
     #: The gaps did not have any syntax changes from the version prior.
-    python_version: Union[str, AutoConfig] = AutoConfig.token
+    python_version: str | AutoConfig = AutoConfig.token
 
     #: A named tuple with the ``major`` and ``minor`` Python version numbers. This is
     #: derived from :attr:`python_version` and should not be supplied to the
@@ -103,18 +105,18 @@ class PartialParserConfig:
     #: The file's encoding format. When parsing a ``bytes`` object, this value may be
     #: inferred from the contents of the parsed source code. When parsing a ``str``,
     #: this value defaults to ``"utf-8"``.
-    encoding: Union[str, AutoConfig] = AutoConfig.token
+    encoding: str | AutoConfig = AutoConfig.token
 
     #: Detected ``__future__`` import names
-    future_imports: Union[FrozenSet[str], AutoConfig] = AutoConfig.token
+    future_imports: FrozenSet[str] | AutoConfig = AutoConfig.token
 
     #: The indentation of the file, expressed as a series of tabs and/or spaces. This
     #: value is inferred from the contents of the parsed source code by default.
-    default_indent: Union[str, AutoConfig] = AutoConfig.token
+    default_indent: str | AutoConfig = AutoConfig.token
 
     #: The newline of the file, expressed as ``\n``, ``\r\n``, or ``\r``. This value is
     #: inferred from the contents of the parsed source code by default.
-    default_newline: Union[str, AutoConfig] = AutoConfig.token
+    default_newline: str | AutoConfig = AutoConfig.token
 
     def __post_init__(self) -> None:
         raw_python_version = self.python_version
@@ -183,7 +185,7 @@ class PartialParserConfig:
         return f"{self.__class__.__name__}({', '.join(init_keys)})"
 
 
-def _pick_compatible_python_version(version: Optional[str] = None) -> PythonVersionInfo:
+def _pick_compatible_python_version(version: str | None = None) -> PythonVersionInfo:
     max_version = parse_version_string(version)
     for v in KNOWN_PYTHON_VERSION_STRINGS[::-1]:
         tmp = parse_version_string(v)

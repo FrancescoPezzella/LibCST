@@ -4,7 +4,7 @@
 # LICENSE file in the root directory of this source tree.
 #
 from pathlib import Path, PurePath
-from typing import Any, Optional
+from typing import Any
 from unittest.mock import patch
 
 import libcst as cst
@@ -92,9 +92,9 @@ class ModuleTest(UnitTest):
     )
     def test_get_absolute_module(
         self,
-        module: Optional[str],
+        module: str | None,
         importfrom: str,
-        output: Optional[str],
+        output: str | None,
     ) -> None:
         node = ensure_type(cst.parse_statement(importfrom), cst.SimpleStatementLine)
         assert len(node.body) == 1, "Unexpected number of statements!"
@@ -141,9 +141,9 @@ class ModuleTest(UnitTest):
     )
     def test_get_absolute_module_from_package(
         self,
-        filename: Optional[str],
+        filename: str | None,
         importfrom: str,
-        output: Optional[str],
+        output: str | None,
     ) -> None:
         package = None
         if filename is not None:
@@ -197,7 +197,7 @@ class ModuleTest(UnitTest):
         )
     )
     def test_importalias_helpers(
-        self, alias_node: cst.ImportAlias, full_name: str, alias: Optional[str]
+        self, alias_node: cst.ImportAlias, full_name: str, alias: str | None
     ) -> None:
         self.assertEqual(alias_node.evaluated_name, full_name)
         self.assertEqual(alias_node.evaluated_alias, alias)
@@ -247,7 +247,7 @@ class ModuleTest(UnitTest):
         self,
         repo_root: str,
         filename: str,
-        module_and_package: Optional[ModuleNameAndPackage],
+        module_and_package: ModuleNameAndPackage | None,
     ) -> None:
         self.assertEqual(
             calculate_module_and_package(repo_root, filename), module_and_package
@@ -271,7 +271,7 @@ class ModuleTest(UnitTest):
     def test_calculate_module_and_package_using_pyproject_toml(
         self,
         rel_path: str,
-        module_and_package: Optional[ModuleNameAndPackage],
+        module_and_package: ModuleNameAndPackage | None,
     ) -> None:
         mock_tree: dict[str, Any] = {
             "home": {

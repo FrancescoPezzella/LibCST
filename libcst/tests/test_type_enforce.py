@@ -3,20 +3,16 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+from collections.abc import AsyncGenerator, Iterable, Mapping, MutableMapping, Sequence
 from types import MappingProxyType
 from typing import (
     Any,
-    AsyncGenerator,
     ClassVar,
     Dict,
-    Iterable,
     List,
     Literal,
-    Mapping,
-    MutableMapping,
     NamedTuple,
     Optional,
-    Sequence,
     Set,
     Tuple,
     Type,
@@ -81,8 +77,14 @@ class TypeEnforcementTest(UnitTest):
             (None, Union[str, int, None, MyExampleClass]),
             (MyExampleClass(), Union[str, int, None, MyExampleClass]),
             # And unions are supported recursively
-            (None, Union[Optional[str], Optional[int]]),
-            (123, Union[Optional[str], Optional[int]]),
+            (None, Union[str | None, int | None]),
+            (123, Union[str | None, int | None]),
+            # PEP 604 unions work like typing.Union
+            (123, int | None),
+            (None, int | None),
+            ("foo", str | int | MyExampleClass),
+            ([123], Sequence[int] | None),
+            (None, Sequence[int] | None),
             # Iterables are supported and must match the type covariantly
             ([123], List[int]),
             ([123], Iterable[int]),  # pyre-ignore This is a type specification
@@ -95,25 +97,30 @@ class TypeEnforcementTest(UnitTest):
             (WeirdSubclassOfList([123]), WeirdSubclassOfList),
             # Tuples must match the number of args and each type
             ((123,), Tuple[int]),
-            ((123, "foo", None), Tuple[int, str, Optional[str]]),
+            ((123, "foo", None), Tuple[int, str, str | None]),
             ((123,), Tuple),
             (NamedTupleSubclass("foo", 123), Tuple[str, int]),
             (NamedTupleSubclass("foo", 123), NamedTupleSubclass),
             # forward references should just pass for anything
             # pyre-ignore Pyre doesn't think a forwardref is a typevar.
             (MyExampleClass(), Optional["Counter"]),
+            # collections.abc generics keep forward references as plain strings
+            # pyre-ignore Pyre doesn't think a forwardref is a typevar.
+            ([MyExampleClass()], Sequence["Counter"]),
             # class variables get unwrapped, and behave like their underlying type
             (MyExampleClass(), ClassVar[MyExampleClass]),
             # dicts work
             ({123: "foo"}, Dict[int, str]),
-            ({123: None}, Dict[int, Optional[str]]),
+            ({123: None}, Dict[int, str | None]),
             ({123: "foo"}, Dict),
-            ({123: None}, Mapping[int, Optional[str]]),
+            # pyre-ignore[6] Pyre does not accept a PEP 604 union as a type argument.
+            ({123: None}, Mapping[int, str | None]),
             ({123: "foo"}, Mapping),
             ({123: {234: MyExampleClass()}}, Mapping[int, Dict[int, MyExampleClass]]),
             (MappingProxyType({}), Mapping),
             (MappingProxyType({}), MappingProxyType),
-            (MappingProxyType({123: None}), Mapping[int, Optional[str]]),
+            # pyre-ignore[6] Pyre does not accept a PEP 604 union as a type argument.
+            (MappingProxyType({123: None}), Mapping[int, str | None]),
             # covariance vs invariance: for non-mutable types we allow subclasses. Here
             # our type is iterable lists of ints, which means we allow an iterable of a subclass of list (of ints)
             ([WeirdSubclassOfList([123])], Iterable[List[int]]),
@@ -162,7 +169,10 @@ class TypeEnforcementTest(UnitTest):
             (123, Union[str, None, MyExampleClass]),
             (None, Union[str, int, MyExampleClass]),
             (MyExampleClass(), Union[str, int, None]),
-            (MyExampleClass(), Union[Optional[str], Optional[int]]),
+            (MyExampleClass(), Union[str | None, int | None]),
+            ("foo", int | None),
+            (None, int | MyExampleClass),
+            (["foo"], Sequence[int] | None),
             # Tuples require the number of args to match, as well
             # as each value mapped to each arg
             ((123,), Tuple[str]),
@@ -176,7 +186,7 @@ class TypeEnforcementTest(UnitTest):
             (MappingProxyType({}), MutableMapping),
             # we check each key and value
             ({123: "foo", 234: None}, Dict[int, str]),
-            ({123: None, 234: 9001}, Dict[int, Optional[str]]),
+            ({123: None, 234: 9001}, Dict[int, str | None]),
             # covariance vs invariance: for mutable types we have *invariant* asserts, so
             # for a mutable list of class X we do not allow subclasses of X
             ({"foo": MyExampleChildClass()}, Dict[str, MyExampleClass]),

@@ -3,7 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from typing import Type, Union
+from typing import Type
 
 import libcst as cst
 from libcst import FlattenSentinel, parse_expression, parse_module, RemovalSentinel
@@ -16,7 +16,7 @@ from libcst.testing.utils import data_provider
 class InsertPrintBeforeReturn(CSTTransformer):
     def leave_Return(
         self, original_node: cst.Return, updated_node: cst.Return
-    ) -> Union[cst.Return, RemovalSentinel, FlattenSentinel[cst.BaseSmallStatement]]:
+    ) -> cst.Return | RemovalSentinel | FlattenSentinel[cst.BaseSmallStatement]:
         return FlattenSentinel(
             [
                 cst.Expr(parse_expression("print('returning')")),
@@ -28,7 +28,7 @@ class InsertPrintBeforeReturn(CSTTransformer):
 class FlattenLines(CSTTransformer):
     def on_leave(
         self, original_node: CSTNodeT, updated_node: CSTNodeT
-    ) -> Union[CSTNodeT, RemovalSentinel, FlattenSentinel[cst.SimpleStatementLine]]:
+    ) -> CSTNodeT | RemovalSentinel | FlattenSentinel[cst.SimpleStatementLine]:
         if isinstance(updated_node, cst.SimpleStatementLine):
             return FlattenSentinel(
                 [
@@ -45,7 +45,7 @@ class FlattenLines(CSTTransformer):
 class RemoveReturnWithEmpty(CSTTransformer):
     def leave_Return(
         self, original_node: cst.Return, updated_node: cst.Return
-    ) -> Union[cst.Return, RemovalSentinel, FlattenSentinel[cst.BaseSmallStatement]]:
+    ) -> cst.Return | RemovalSentinel | FlattenSentinel[cst.BaseSmallStatement]:
         return FlattenSentinel([])
 
 

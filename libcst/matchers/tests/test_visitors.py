@@ -4,7 +4,6 @@
 # LICENSE file in the root directory of this source tree.
 
 import pickle
-from typing import Union
 
 import libcst as cst
 import libcst.matchers as m
@@ -61,7 +60,7 @@ class MatchersVisitLeaveDecoratorTypingTest(UnitTest):
     def test_valid_collector_visit_union(self) -> None:
         class TestVisitor(MatcherDecoratableVisitor):
             @visit(m.SimpleString() | m.Name())
-            def _string_visit(self, node: Union[cst.SimpleString, cst.Name]) -> None:
+            def _string_visit(self, node: cst.SimpleString | cst.Name) -> None:
                 pass
 
         # Instantiating this class should not raise any errors
@@ -70,7 +69,7 @@ class MatchersVisitLeaveDecoratorTypingTest(UnitTest):
     def test_valid_transformer_visit_union(self) -> None:
         class TestVisitor(MatcherDecoratableTransformer):
             @visit(m.SimpleString() | m.Name())
-            def _string_visit(self, node: Union[cst.SimpleString, cst.Name]) -> None:
+            def _string_visit(self, node: cst.SimpleString | cst.Name) -> None:
                 pass
 
         # Instantiating this class should not raise any errors
@@ -97,7 +96,7 @@ class MatchersVisitLeaveDecoratorTypingTest(UnitTest):
     def test_valid_collector_leave_union(self) -> None:
         class TestVisitor(MatcherDecoratableVisitor):
             @leave(m.SimpleString() | m.Name())
-            def _string_leave(self, node: Union[cst.SimpleString, cst.Name]) -> None:
+            def _string_leave(self, node: cst.SimpleString | cst.Name) -> None:
                 pass
 
         # Instantiating this class should not raise any errors
@@ -108,9 +107,9 @@ class MatchersVisitLeaveDecoratorTypingTest(UnitTest):
             @leave(m.SimpleString() | m.Name())
             def _string_leave(
                 self,
-                original_node: Union[cst.SimpleString, cst.Name],
-                updated_node: Union[cst.SimpleString, cst.Name],
-            ) -> Union[cst.SimpleString, cst.Name]:
+                original_node: cst.SimpleString | cst.Name,
+                updated_node: cst.SimpleString | cst.Name,
+            ) -> cst.SimpleString | cst.Name:
                 return updated_node
 
         # Instantiating this class should not raise any errors
@@ -143,7 +142,7 @@ class MatchersVisitLeaveDecoratorTypingTest(UnitTest):
             @leave(m.AssignEqual())
             def _assign_equal_leave(
                 self, original_node: cst.AssignEqual, updated_node: cst.AssignEqual
-            ) -> Union[cst.AssignEqual, cst.MaybeSentinel]:
+            ) -> cst.AssignEqual | cst.MaybeSentinel:
                 return updated_node
 
         # Instantiating this class should not raise any errors
@@ -154,7 +153,7 @@ class MatchersVisitLeaveDecoratorTypingTest(UnitTest):
             @leave(m.AssignTarget())
             def _string_visit(
                 self, original_node: cst.AssignTarget, updated_node: cst.AssignTarget
-            ) -> Union[cst.AssignTarget, cst.RemovalSentinel]:
+            ) -> cst.AssignTarget | cst.RemovalSentinel:
                 return updated_node
 
         # Instantiating this class should not raise any errors
@@ -294,7 +293,7 @@ class MatchersVisitLeaveDecoratorTypingTest(UnitTest):
             @leave(m.SimpleString())
             def _string_visit(
                 self, original_node: cst.SimpleString, updated_node: cst.SimpleString
-            ) -> Union[cst.SimpleString, cst.MaybeSentinel]:
+            ) -> cst.SimpleString | cst.MaybeSentinel:
                 return updated_node
 
         # Instantiating this class should raise a runtime error
@@ -309,7 +308,7 @@ class MatchersVisitLeaveDecoratorTypingTest(UnitTest):
             @leave(m.SimpleString())
             def _string_visit(
                 self, original_node: cst.SimpleString, updated_node: cst.SimpleString
-            ) -> Union[cst.SimpleString, cst.RemovalSentinel]:
+            ) -> cst.SimpleString | cst.RemovalSentinel:
                 return updated_node
 
         # Instantiating this class should raise a runtime error
@@ -324,9 +323,9 @@ class MatchersVisitLeaveDecoratorTypingTest(UnitTest):
             @leave(m.SimpleString() | m.Name())
             def _string_leave(
                 self,
-                original_node: Union[cst.SimpleString, cst.Name],
-                updated_node: Union[cst.SimpleString, cst.Name],
-            ) -> Union[cst.SimpleString, cst.Pass]:
+                original_node: cst.SimpleString | cst.Name,
+                updated_node: cst.SimpleString | cst.Name,
+            ) -> cst.SimpleString | cst.Pass:
                 return cst.SimpleString('""')
 
         # Instantiating this class should raise a runtime error

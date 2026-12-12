@@ -3,7 +3,8 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from typing import cast, Collection, List, Set, Union
+from collections.abc import Collection
+from typing import cast, List, Set
 
 import libcst as cst
 import libcst.matchers as m
@@ -71,7 +72,7 @@ class GatherNamesFromStringAnnotationsVisitor(ContextAwareVisitor):
         return False
 
     def handle_any_string(
-        self, node: Union[cst.SimpleString, cst.ConcatenatedString]
+        self, node: cst.SimpleString | cst.ConcatenatedString
     ) -> None:
         value = node.evaluated_value
         if value is None:

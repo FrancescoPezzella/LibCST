@@ -23,8 +23,9 @@
 # - Supports our custom Token class, instead of `parso.python.tokenize.Token`.
 
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Generic, Iterable, List, Sequence, TypeVar, Union
+from typing import Generic, List, TypeVar
 
 from libcst._exceptions import EOFSentinel, ParserSyntaxError, PartialParserSyntaxError
 from libcst._parser._parsing_check import get_expected_str
@@ -49,7 +50,7 @@ class StackNode(Generic[_TokenTypeT, _NodeT]):
 
 def _token_to_transition(
     grammar: "Grammar[_TokenTypeT]", type_: _TokenTypeT, value: str
-) -> Union[ReservedString, _TokenTypeT]:
+) -> ReservedString | _TokenTypeT:
     # Map from token to label
     if type_.contains_syntax:
         # Check for reserved words (keywords)

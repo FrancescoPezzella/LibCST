@@ -4,8 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 
 
+from collections.abc import Callable
 from textwrap import dedent
-from typing import Callable
 from unittest.mock import patch
 
 import libcst as cst

@@ -17,7 +17,8 @@ import shutil
 import sys
 import textwrap
 from abc import ABC, abstractmethod
-from typing import Any, Callable, Dict, List, Tuple, Type
+from collections.abc import Callable
+from typing import Any, Dict, List, Tuple, Type
 
 try:
     import yaml_ft as yaml  # pyre-ignore

@@ -3,22 +3,10 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+from collections.abc import Callable, Sequence
 from inspect import ismethod, signature
 from types import UnionType
-from typing import (
-    Any,
-    Callable,
-    cast,
-    Dict,
-    get_type_hints,
-    List,
-    Optional,
-    Sequence,
-    Set,
-    Tuple,
-    Type,
-    Union,
-)
+from typing import Any, cast, Dict, get_type_hints, List, Set, Tuple, Type, Union
 
 import libcst as cst
 from libcst import CSTTransformer, CSTVisitor
@@ -263,14 +251,14 @@ def _check_types(
             )
 
 
-def _gather_matchers(obj: object) -> Dict[BaseMatcherNode, Optional[cst.CSTNode]]:
+def _gather_matchers(obj: object) -> Dict[BaseMatcherNode, cst.CSTNode | None]:
     """
     Set of gating matchers that we need to track and evaluate. We use these
     in conjunction with the call_if_inside and call_if_not_inside decorators
     to determine whether to call a visit/leave function.
     """
 
-    visit_matchers: Dict[BaseMatcherNode, Optional[cst.CSTNode]] = {}
+    visit_matchers: Dict[BaseMatcherNode, cst.CSTNode | None] = {}
 
     for attr_name in dir(obj):
         if not is_property(obj, attr_name):
@@ -354,11 +342,11 @@ def _gather_constructed_leave_funcs(
 
 
 def _visit_matchers(
-    matchers: Dict[BaseMatcherNode, Optional[cst.CSTNode]],
+    matchers: Dict[BaseMatcherNode, cst.CSTNode | None],
     node: cst.CSTNode,
     metadata_resolver: cst.MetadataDependent,
-) -> Dict[BaseMatcherNode, Optional[cst.CSTNode]]:
-    new_matchers: Dict[BaseMatcherNode, Optional[cst.CSTNode]] = {}
+) -> Dict[BaseMatcherNode, cst.CSTNode | None]:
+    new_matchers: Dict[BaseMatcherNode, cst.CSTNode | None] = {}
     for matcher, existing_node in matchers.items():
         # We don't care about visiting matchers that are already true.
         if existing_node is None and matches(
@@ -373,9 +361,9 @@ def _visit_matchers(
 
 
 def _leave_matchers(
-    matchers: Dict[BaseMatcherNode, Optional[cst.CSTNode]], node: cst.CSTNode
-) -> Dict[BaseMatcherNode, Optional[cst.CSTNode]]:
-    new_matchers: Dict[BaseMatcherNode, Optional[cst.CSTNode]] = {}
+    matchers: Dict[BaseMatcherNode, cst.CSTNode | None], node: cst.CSTNode
+) -> Dict[BaseMatcherNode, cst.CSTNode | None]:
+    new_matchers: Dict[BaseMatcherNode, cst.CSTNode | None] = {}
     for matcher, existing_node in matchers.items():
         if node is existing_node:
             # This node matches, so we are no longer inside it.
@@ -387,7 +375,7 @@ def _leave_matchers(
 
 
 def _all_positive_matchers_true(
-    all_matchers: Dict[BaseMatcherNode, Optional[cst.CSTNode]], obj: object
+    all_matchers: Dict[BaseMatcherNode, cst.CSTNode | None], obj: object
 ) -> bool:
     requested_matchers = getattr(obj, VISIT_POSITIVE_MATCHER_ATTR, [])
     for matcher in requested_matchers:
@@ -399,7 +387,7 @@ def _all_positive_matchers_true(
 
 
 def _all_negative_matchers_false(
-    all_matchers: Dict[BaseMatcherNode, Optional[cst.CSTNode]], obj: object
+    all_matchers: Dict[BaseMatcherNode, cst.CSTNode | None], obj: object
 ) -> bool:
     requested_matchers = getattr(obj, VISIT_NEGATIVE_MATCHER_ATTR, [])
     for matcher in requested_matchers:
@@ -410,7 +398,7 @@ def _all_negative_matchers_false(
 
 
 def _should_allow_visit(
-    all_matchers: Dict[BaseMatcherNode, Optional[cst.CSTNode]], obj: object
+    all_matchers: Dict[BaseMatcherNode, cst.CSTNode | None], obj: object
 ) -> bool:
     return _all_positive_matchers_true(
         all_matchers, obj
@@ -419,7 +407,7 @@ def _should_allow_visit(
 
 def _visit_constructed_funcs(
     visit_funcs: Dict[BaseMatcherNode, Sequence[Callable[[cst.CSTNode], None]]],
-    all_matchers: Dict[BaseMatcherNode, Optional[cst.CSTNode]],
+    all_matchers: Dict[BaseMatcherNode, cst.CSTNode | None],
     node: cst.CSTNode,
     metadata_resolver: cst.MetadataDependent,
 ) -> None:
@@ -440,7 +428,7 @@ class MatcherDecoratableTransformer(CSTTransformer):
 
     def __init__(self) -> None:
         CSTTransformer.__init__(self)
-        self.__matchers: Optional[Dict[BaseMatcherNode, Optional[cst.CSTNode]]] = None
+        self.__matchers: Dict[BaseMatcherNode, cst.CSTNode | None] | None = None
         # Mapping of matchers to functions. If in the course of visiting the tree,
         # a node matches one of these matchers, the corresponding function will be
         # called as if it was a visit_* method.
@@ -453,9 +441,7 @@ class MatcherDecoratableTransformer(CSTTransformer):
         self._extra_leave_funcs: Dict[
             BaseMatcherNode,
             Sequence[
-                Callable[
-                    [cst.CSTNode, cst.CSTNode], Union[cst.CSTNode, cst.RemovalSentinel]
-                ]
+                Callable[[cst.CSTNode, cst.CSTNode], cst.CSTNode | cst.RemovalSentinel]
             ],
         ] = _gather_constructed_leave_funcs(self)
         # Make sure visit/leave functions constructed with @visit and @leave decorators
@@ -474,13 +460,13 @@ class MatcherDecoratableTransformer(CSTTransformer):
         )
 
     @property
-    def _matchers(self) -> Dict[BaseMatcherNode, Optional[cst.CSTNode]]:
+    def _matchers(self) -> Dict[BaseMatcherNode, cst.CSTNode | None]:
         if self.__matchers is None:
             self.__matchers = _gather_matchers(self)
         return self.__matchers
 
     @_matchers.setter
-    def _matchers(self, value: Dict[BaseMatcherNode, Optional[cst.CSTNode]]) -> None:
+    def _matchers(self, value: Dict[BaseMatcherNode, cst.CSTNode | None]) -> None:
         self.__matchers = value
 
     def on_visit(self, node: cst.CSTNode) -> bool:
@@ -504,7 +490,7 @@ class MatcherDecoratableTransformer(CSTTransformer):
 
     def on_leave(
         self, original_node: CSTNodeT, updated_node: CSTNodeT
-    ) -> Union[CSTNodeT, cst.RemovalSentinel]:
+    ) -> CSTNodeT | cst.RemovalSentinel:
         # First, evaluate whether this current function has a decorator on it.
         if _should_allow_visit(
             self._matchers, getattr(self, f"leave_{type(original_node).__name__}", None)
@@ -554,7 +540,7 @@ class MatcherDecoratableTransformer(CSTTransformer):
 
     def matches(
         self,
-        node: Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
+        node: cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
         matcher: BaseMatcherNode,
     ) -> bool:
         """
@@ -568,13 +554,13 @@ class MatcherDecoratableTransformer(CSTTransformer):
 
     def findall(
         self,
-        tree: Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
-        matcher: Union[
-            BaseMatcherNode,
-            MatchIfTrue[cst.CSTNode],
-            MatchMetadata,
-            MatchMetadataIfTrue,
-        ],
+        tree: cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
+        matcher: (
+            BaseMatcherNode
+            | MatchIfTrue[cst.CSTNode]
+            | MatchMetadata
+            | MatchMetadataIfTrue
+        ),
     ) -> Sequence[cst.CSTNode]:
         """
         A convenience method to call :func:`~libcst.matchers.findall` without requiring
@@ -587,9 +573,9 @@ class MatcherDecoratableTransformer(CSTTransformer):
 
     def extract(
         self,
-        node: Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
+        node: cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
         matcher: BaseMatcherNode,
-    ) -> Optional[Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]]]:
+    ) -> Dict[str, cst.CSTNode | Sequence[cst.CSTNode]] | None:
         """
         A convenience method to call :func:`~libcst.matchers.extract` without requiring
         an explicit parameter for metadata. Since our instance is an instance of
@@ -601,14 +587,14 @@ class MatcherDecoratableTransformer(CSTTransformer):
 
     def extractall(
         self,
-        tree: Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
-        matcher: Union[
-            BaseMatcherNode,
-            MatchIfTrue[cst.CSTNode],
-            MatchMetadata,
-            MatchMetadataIfTrue,
-        ],
-    ) -> Sequence[Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]]]:
+        tree: cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
+        matcher: (
+            BaseMatcherNode
+            | MatchIfTrue[cst.CSTNode]
+            | MatchMetadata
+            | MatchMetadataIfTrue
+        ),
+    ) -> Sequence[Dict[str, cst.CSTNode | Sequence[cst.CSTNode]]]:
         """
         A convenience method to call :func:`~libcst.matchers.extractall` without requiring
         an explicit parameter for metadata. Since our instance is an instance of
@@ -620,23 +606,23 @@ class MatcherDecoratableTransformer(CSTTransformer):
 
     def replace(
         self,
-        tree: Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
-        matcher: Union[
-            BaseMatcherNode,
-            MatchIfTrue[cst.CSTNode],
-            MatchMetadata,
-            MatchMetadataIfTrue,
-        ],
-        replacement: Union[
-            cst.MaybeSentinel,
-            cst.RemovalSentinel,
-            cst.CSTNode,
-            Callable[
-                [cst.CSTNode, Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]]],
-                Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
-            ],
-        ],
-    ) -> Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode]:
+        tree: cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
+        matcher: (
+            BaseMatcherNode
+            | MatchIfTrue[cst.CSTNode]
+            | MatchMetadata
+            | MatchMetadataIfTrue
+        ),
+        replacement: (
+            cst.MaybeSentinel
+            | cst.RemovalSentinel
+            | cst.CSTNode
+            | Callable[
+                [cst.CSTNode, Dict[str, cst.CSTNode | Sequence[cst.CSTNode]]],
+                cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
+            ]
+        ),
+    ) -> cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode:
         """
         A convenience method to call :func:`~libcst.matchers.replace` without requiring
         an explicit parameter for metadata. Since our instance is an instance of
@@ -657,7 +643,7 @@ class MatcherDecoratableVisitor(CSTVisitor):
 
     def __init__(self) -> None:
         CSTVisitor.__init__(self)
-        self.__matchers: Optional[Dict[BaseMatcherNode, Optional[cst.CSTNode]]] = None
+        self.__matchers: Dict[BaseMatcherNode, cst.CSTNode | None] | None = None
         # Mapping of matchers to functions. If in the course of visiting the tree,
         # a node matches one of these matchers, the corresponding function will be
         # called as if it was a visit_* method.
@@ -686,13 +672,13 @@ class MatcherDecoratableVisitor(CSTVisitor):
         )
 
     @property
-    def _matchers(self) -> Dict[BaseMatcherNode, Optional[cst.CSTNode]]:
+    def _matchers(self) -> Dict[BaseMatcherNode, cst.CSTNode | None]:
         if self.__matchers is None:
             self.__matchers = _gather_matchers(self)
         return self.__matchers
 
     @_matchers.setter
-    def _matchers(self, value: Dict[BaseMatcherNode, Optional[cst.CSTNode]]) -> None:
+    def _matchers(self, value: Dict[BaseMatcherNode, cst.CSTNode | None]) -> None:
         self.__matchers = value
 
     def on_visit(self, node: cst.CSTNode) -> bool:
@@ -754,7 +740,7 @@ class MatcherDecoratableVisitor(CSTVisitor):
 
     def matches(
         self,
-        node: Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
+        node: cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
         matcher: BaseMatcherNode,
     ) -> bool:
         """
@@ -768,13 +754,13 @@ class MatcherDecoratableVisitor(CSTVisitor):
 
     def findall(
         self,
-        tree: Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
-        matcher: Union[
-            BaseMatcherNode,
-            MatchIfTrue[cst.CSTNode],
-            MatchMetadata,
-            MatchMetadataIfTrue,
-        ],
+        tree: cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
+        matcher: (
+            BaseMatcherNode
+            | MatchIfTrue[cst.CSTNode]
+            | MatchMetadata
+            | MatchMetadataIfTrue
+        ),
     ) -> Sequence[cst.CSTNode]:
         """
         A convenience method to call :func:`~libcst.matchers.findall` without requiring
@@ -787,9 +773,9 @@ class MatcherDecoratableVisitor(CSTVisitor):
 
     def extract(
         self,
-        node: Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
+        node: cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
         matcher: BaseMatcherNode,
-    ) -> Optional[Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]]]:
+    ) -> Dict[str, cst.CSTNode | Sequence[cst.CSTNode]] | None:
         """
         A convenience method to call :func:`~libcst.matchers.extract` without requiring
         an explicit parameter for metadata. Since our instance is an instance of
@@ -801,14 +787,14 @@ class MatcherDecoratableVisitor(CSTVisitor):
 
     def extractall(
         self,
-        tree: Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
-        matcher: Union[
-            BaseMatcherNode,
-            MatchIfTrue[cst.CSTNode],
-            MatchMetadata,
-            MatchMetadataIfTrue,
-        ],
-    ) -> Sequence[Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]]]:
+        tree: cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
+        matcher: (
+            BaseMatcherNode
+            | MatchIfTrue[cst.CSTNode]
+            | MatchMetadata
+            | MatchMetadataIfTrue
+        ),
+    ) -> Sequence[Dict[str, cst.CSTNode | Sequence[cst.CSTNode]]]:
         """
         A convenience method to call :func:`~libcst.matchers.extractall` without requiring
         an explicit parameter for metadata. Since our instance is an instance of
@@ -820,23 +806,23 @@ class MatcherDecoratableVisitor(CSTVisitor):
 
     def replace(
         self,
-        tree: Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
-        matcher: Union[
-            BaseMatcherNode,
-            MatchIfTrue[cst.CSTNode],
-            MatchMetadata,
-            MatchMetadataIfTrue,
-        ],
-        replacement: Union[
-            cst.MaybeSentinel,
-            cst.RemovalSentinel,
-            cst.CSTNode,
-            Callable[
-                [cst.CSTNode, Dict[str, Union[cst.CSTNode, Sequence[cst.CSTNode]]]],
-                Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode],
-            ],
-        ],
-    ) -> Union[cst.MaybeSentinel, cst.RemovalSentinel, cst.CSTNode]:
+        tree: cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
+        matcher: (
+            BaseMatcherNode
+            | MatchIfTrue[cst.CSTNode]
+            | MatchMetadata
+            | MatchMetadataIfTrue
+        ),
+        replacement: (
+            cst.MaybeSentinel
+            | cst.RemovalSentinel
+            | cst.CSTNode
+            | Callable[
+                [cst.CSTNode, Dict[str, cst.CSTNode | Sequence[cst.CSTNode]]],
+                cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode,
+            ]
+        ),
+    ) -> cst.MaybeSentinel | cst.RemovalSentinel | cst.CSTNode:
         """
         A convenience method to call :func:`~libcst.matchers.replace` without requiring
         an explicit parameter for metadata. Since our instance is an instance of

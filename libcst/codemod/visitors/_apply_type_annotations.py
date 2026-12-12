@@ -4,8 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Set, Tuple, Union
+from typing import Dict, List, Set, Tuple, Union
 
 import libcst as cst
 import libcst.matchers as m
@@ -80,7 +81,7 @@ def _get_import_alias_names(
 
 
 def _get_imported_names(
-    imports: Sequence[Union[cst.Import, cst.ImportFrom]],
+    imports: Sequence[cst.Import | cst.ImportFrom],
 ) -> Set[str]:
     """
     Given a series of import statements (both Import and ImportFrom),
@@ -102,7 +103,7 @@ def _get_imported_names(
 
 
 def _is_non_sentinel(
-    x: Union[None, cst.CSTNode, cst.MaybeSentinel],
+    x: None | cst.CSTNode | cst.MaybeSentinel,
 ) -> bool:
     return x is not None and x != cst.MaybeSentinel.DEFAULT
 
@@ -117,7 +118,7 @@ def _get_string_value(
 
 def _find_generic_base(
     node: cst.ClassDef,
-) -> Optional[cst.Arg]:
+) -> cst.Arg | None:
     for b in node.bases:
         if m.matches(b.value, m.Subscript(value=m.Name("Generic"))):
             return b
@@ -163,7 +164,7 @@ class FunctionKey:
 @dataclass(frozen=True)
 class FunctionAnnotation:
     parameters: cst.Parameters
-    returns: Optional[cst.Annotation]
+    returns: cst.Annotation | None
 
 
 @dataclass
@@ -228,12 +229,12 @@ class ImportedSymbol:
     """Import of foo.Bar, where both foo and Bar are potentially aliases."""
 
     module_name: str
-    module_alias: Optional[str] = None
-    target_name: Optional[str] = None
-    target_alias: Optional[str] = None
+    module_alias: str | None = None
+    target_name: str | None = None
+    target_alias: str | None = None
 
     @property
-    def symbol(self) -> Optional[str]:
+    def symbol(self) -> str | None:
         return self.target_alias or self.target_name
 
     @property
@@ -340,7 +341,7 @@ class TypeCollector(m.MatcherDecoratableVisitor):
         self.module_imports: Dict[str, ImportItem] = module_imports
         # Fields that help us track temporary state as we recurse
         self.qualifier: List[str] = []
-        self.current_assign: Optional[cst.Assign] = None  # used to collect typevars
+        self.current_assign: cst.Assign | None = None  # used to collect typevars
         # Store the annotations.
         self.annotations = Annotations.empty()
 
@@ -471,7 +472,7 @@ class TypeCollector(m.MatcherDecoratableVisitor):
         return (relative_prefix + qualifier, target)
 
     def _handle_qualification_and_should_qualify(
-        self, qualified_name: str, node: Optional[cst.CSTNode] = None
+        self, qualified_name: str, node: cst.CSTNode | None = None
     ) -> bool:
         """
         Based on a qualified name and the existing module imports, record that
@@ -660,7 +661,7 @@ class ApplyTypeAnnotationsVisitor(ContextAwareTransformer):
     def __init__(
         self,
         context: CodemodContext,
-        annotations: Optional[Annotations] = None,
+        annotations: Annotations | None = None,
         overwrite_existing_annotations: bool = False,
         use_future_annotations: bool = False,
         strict_posargs_matching: bool = True,
@@ -691,7 +692,7 @@ class ApplyTypeAnnotationsVisitor(ContextAwareTransformer):
         self.annotation_counts: AnnotationCounts = AnnotationCounts()
 
         # We use this to collect typevars, to avoid importing existing ones from the pyi file
-        self.current_assign: Optional[cst.Assign] = None
+        self.current_assign: cst.Assign | None = None
         self.typevars: Dict[str, cst.Assign] = {}
 
         # Global variables and classes defined on the toplevel of the target module.
@@ -899,7 +900,7 @@ class ApplyTypeAnnotationsVisitor(ContextAwareTransformer):
         self,
         name: str,
         annotation: cst.Annotation,
-        value: Optional[cst.BaseExpression],
+        value: cst.BaseExpression | None,
     ) -> cst.AnnAssign:
         if len(self.qualifier) == 0:
             self.annotation_counts.global_annotations += 1
@@ -940,7 +941,7 @@ class ApplyTypeAnnotationsVisitor(ContextAwareTransformer):
         self,
         node: cst.Assign,
         updated_node: cst.Assign,
-    ) -> Union[cst.Assign, cst.AnnAssign]:
+    ) -> cst.Assign | cst.AnnAssign:
         only_target = node.targets[0].target
         if isinstance(only_target, (cst.Tuple, cst.List)):
             for element in only_target.elements:
@@ -976,8 +977,8 @@ class ApplyTypeAnnotationsVisitor(ContextAwareTransformer):
         module: cst.Module,
         updated_module: cst.Module,
     ) -> Tuple[
-        List[Union[cst.SimpleStatementLine, cst.BaseCompoundStatement]],
-        List[Union[cst.SimpleStatementLine, cst.BaseCompoundStatement]],
+        List[cst.SimpleStatementLine | cst.BaseCompoundStatement],
+        List[cst.SimpleStatementLine | cst.BaseCompoundStatement],
     ]:
         import_add_location = 0
         # This works under the principle that while we might modify node contents,
@@ -1061,8 +1062,8 @@ class ApplyTypeAnnotationsVisitor(ContextAwareTransformer):
 
     def _insert_empty_line(
         self,
-        statements: List[Union[cst.SimpleStatementLine, cst.BaseCompoundStatement]],
-    ) -> List[Union[cst.SimpleStatementLine, cst.BaseCompoundStatement]]:
+        statements: List[cst.SimpleStatementLine | cst.BaseCompoundStatement],
+    ) -> List[cst.SimpleStatementLine | cst.BaseCompoundStatement]:
         if len(statements) < 1:
             # No statements, nothing to add to
             return statements
@@ -1091,8 +1092,8 @@ class ApplyTypeAnnotationsVisitor(ContextAwareTransformer):
         """Check that function annotations on both signatures are compatible."""
 
         def compatible(
-            p: Optional[cst.Annotation],
-            q: Optional[cst.Annotation],
+            p: cst.Annotation | None,
+            q: cst.Annotation | None,
         ) -> bool:
             if (
                 self.overwrite_existing_annotations
@@ -1250,7 +1251,7 @@ class ApplyTypeAnnotationsVisitor(ContextAwareTransformer):
         self,
         original_node: cst.Assign,
         updated_node: cst.Assign,
-    ) -> Union[cst.Assign, cst.AnnAssign]:
+    ) -> cst.Assign | cst.AnnAssign:
         self.current_assign = None
 
         if len(original_node.targets) > 1:

@@ -4,7 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 
 from collections import defaultdict
-from typing import Dict, List, Optional, Sequence, Set, Tuple, Union
+from collections.abc import Sequence
+from typing import Dict, List, Set, Tuple
 
 import libcst
 from libcst import CSTLogicError, matchers as m, parse_statement
@@ -27,7 +28,7 @@ class _GatherTopImportsBeforeStatements(_GatherImportsMixin):
     def __init__(self, context: CodemodContext) -> None:
         super().__init__(context)
         # Track all of the imports found in this transform
-        self.all_imports: List[Union[libcst.Import, libcst.ImportFrom]] = []
+        self.all_imports: List[libcst.Import | libcst.ImportFrom] = []
 
     def leave_Module(self, original_node: libcst.Module) -> None:
         start = 1 if _skip_first(original_node) else 0
@@ -114,8 +115,8 @@ class AddImportsVisitor(ContextAwareTransformer):
     def add_needed_import(
         context: CodemodContext,
         module: str,
-        obj: Optional[str] = None,
-        asname: Optional[str] = None,
+        obj: str | None = None,
+        asname: str | None = None,
         relative: int = 0,
     ) -> None:
         """
@@ -210,7 +211,7 @@ class AddImportsVisitor(ContextAwareTransformer):
         }
 
         # Track the list of imports found at the top of the file
-        self.all_imports: List[Union[libcst.Import, libcst.ImportFrom]] = []
+        self.all_imports: List[libcst.Import | libcst.ImportFrom] = []
 
     def visit_Module(self, node: libcst.Module) -> None:
         # Do a preliminary pass to gather the imports we already have at the top
@@ -297,9 +298,9 @@ class AddImportsVisitor(ContextAwareTransformer):
     def _split_module(
         self, orig_module: libcst.Module, updated_module: libcst.Module
     ) -> Tuple[
-        List[Union[libcst.SimpleStatementLine, libcst.BaseCompoundStatement]],
-        List[Union[libcst.SimpleStatementLine, libcst.BaseCompoundStatement]],
-        List[Union[libcst.SimpleStatementLine, libcst.BaseCompoundStatement]],
+        List[libcst.SimpleStatementLine | libcst.BaseCompoundStatement],
+        List[libcst.SimpleStatementLine | libcst.BaseCompoundStatement],
+        List[libcst.SimpleStatementLine | libcst.BaseCompoundStatement],
     ]:
         statement_before_import_location = 0
         import_add_location = 0
@@ -337,10 +338,8 @@ class AddImportsVisitor(ContextAwareTransformer):
 
     def _insert_empty_line(
         self,
-        statements: List[
-            Union[libcst.SimpleStatementLine, libcst.BaseCompoundStatement]
-        ],
-    ) -> List[Union[libcst.SimpleStatementLine, libcst.BaseCompoundStatement]]:
+        statements: List[libcst.SimpleStatementLine | libcst.BaseCompoundStatement],
+    ) -> List[libcst.SimpleStatementLine | libcst.BaseCompoundStatement]:
         if len(statements) < 1:
             # No statements, nothing to add to
             return statements

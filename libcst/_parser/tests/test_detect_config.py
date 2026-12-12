@@ -3,7 +3,6 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from typing import Union
 
 from libcst._parser.detect_config import detect_config
 from libcst._parser.parso.utils import PythonVersionInfo
@@ -312,7 +311,7 @@ class TestDetectConfig(UnitTest):
     def test_detect_module_config(
         self,
         *,
-        source: Union[str, bytes],
+        source: str | bytes,
         partial: PartialParserConfig,
         detect_trailing_newline: bool,
         detect_default_newline: bool,

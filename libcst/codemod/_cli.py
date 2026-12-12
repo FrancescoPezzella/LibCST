@@ -15,12 +15,13 @@ import subprocess
 import sys
 import time
 import traceback
+from collections.abc import Callable, Sequence
 from concurrent.futures import as_completed, Executor
 from copy import deepcopy
 from dataclasses import dataclass
 from multiprocessing import cpu_count
 from pathlib import Path
-from typing import AnyStr, Callable, cast, Dict, List, Optional, Sequence, Type, Union
+from typing import AnyStr, cast, Dict, List, Type
 from warnings import warn
 
 from libcst import parse_module, PartialParserConfig
@@ -104,7 +105,7 @@ def gather_files(
 
 
 def diff_code(
-    oldcode: str, newcode: str, context: int, *, filename: Optional[str] = None
+    oldcode: str, newcode: str, context: int, *, filename: str | None = None
 ) -> str:
     """
     Given two strings representing a module before and after a codemod, produce
@@ -143,8 +144,8 @@ def exec_transform_with_prettyprint(
     generated_code_marker: str = _DEFAULT_GENERATED_CODE_MARKER,
     format_code: bool = False,
     formatter_args: Sequence[str] = (),
-    python_version: Optional[str] = None,
-) -> Optional[str]:
+    python_version: str | None = None,
+) -> str | None:
     """
     Given an instantiated codemod and a string representing a module, transform that
     code by executing the transform, optionally invoking the formatter and finally
@@ -169,7 +170,7 @@ def exec_transform_with_prettyprint(
         return code
 
     result = transform_module(transform, code, python_version=python_version)
-    maybe_code: Optional[str] = (
+    maybe_code: str | None = (
         None
         if isinstance(result, (TransformFailure, TransformExit, TransformSkip))
         else result.code
@@ -210,16 +211,16 @@ class ExecutionConfig:
     formatter_args: Sequence[str] = ()
     generated_code_marker: str = _DEFAULT_GENERATED_CODE_MARKER
     include_generated: bool = False
-    python_version: Optional[str] = None
-    repo_root: Optional[str] = None
-    unified_diff: Optional[int] = None
+    python_version: str | None = None
+    repo_root: str | None = None
+    unified_diff: int | None = None
 
 
 def _prepare_context(
     repo_root: str,
     filename: str,
     scratch: Dict[str, object],
-    repo_manager: Optional[FullRepoManager],
+    repo_manager: FullRepoManager | None,
 ) -> CodemodContext:
     # determine the module and package name for this file
     try:
@@ -240,12 +241,12 @@ def _prepare_context(
 
 
 def _instantiate_transformer(
-    transformer: Union[Codemod, Type[Codemod]],
+    transformer: Codemod | Type[Codemod],
     repo_root: str,
     filename: str,
     original_scratch: Dict[str, object],
     codemod_kwargs: Dict[str, object],
-    repo_manager: Optional[FullRepoManager],
+    repo_manager: FullRepoManager | None,
 ) -> Codemod:
     if isinstance(transformer, type):
         return transformer(  # type: ignore
@@ -258,9 +259,7 @@ def _instantiate_transformer(
     return transformer
 
 
-def _check_for_skip(
-    filename: str, config: ExecutionConfig
-) -> Union[ExecutionResult, bytes]:
+def _check_for_skip(filename: str, config: ExecutionConfig) -> ExecutionResult | bytes:
     for pattern in config.blacklist_patterns:
         if re.fullmatch(pattern, filename):
             return ExecutionResult(
@@ -292,12 +291,12 @@ def _check_for_skip(
 
 
 def _execute_transform(
-    transformer: Union[Codemod, Type[Codemod]],
+    transformer: Codemod | Type[Codemod],
     filename: str,
     config: ExecutionConfig,
     original_scratch: Dict[str, object],
-    codemod_args: Optional[Dict[str, object]],
-    repo_manager: Optional[FullRepoManager],
+    codemod_args: Dict[str, object] | None,
+    repo_manager: FullRepoManager | None,
 ) -> ExecutionResult:
     warnings: list[str] = []
     try:
@@ -412,7 +411,7 @@ class Progress:
             file=sys.stderr,
         )
 
-    def _human_seconds(self, seconds: Union[int, float]) -> str:
+    def _human_seconds(self, seconds: int | float) -> str:
         """
         This returns a string which is a human-ish readable elapsed time such
         as 30.42s or 10m 31s
@@ -520,11 +519,11 @@ class ParallelTransformResult:
 
 
 def parallel_exec_transform_with_prettyprint(  # noqa: C901
-    transform: Union[Codemod, Type[Codemod]],
+    transform: Codemod | Type[Codemod],
     files: Sequence[str],
     *,
-    jobs: Optional[int] = None,
-    unified_diff: Optional[int] = None,
+    jobs: int | None = None,
+    unified_diff: int | None = None,
     include_generated: bool = False,
     generated_code_marker: str = _DEFAULT_GENERATED_CODE_MARKER,
     format_code: bool = False,
@@ -534,9 +533,9 @@ def parallel_exec_transform_with_prettyprint(  # noqa: C901
     hide_blacklisted: bool = False,
     hide_progress: bool = False,
     blacklist_patterns: Sequence[str] = (),
-    python_version: Optional[str] = None,
-    repo_root: Optional[str] = None,
-    codemod_args: Optional[Dict[str, object]] = None,
+    python_version: str | None = None,
+    repo_root: str | None = None,
+    codemod_args: Dict[str, object] | None = None,
 ) -> ParallelTransformResult:
     """
     Given a list of files and a codemod we should apply to them, fork and apply the
@@ -598,7 +597,7 @@ def parallel_exec_transform_with_prettyprint(  # noqa: C901
     if total == 0:
         return ParallelTransformResult(successes=0, failures=0, skips=0, warnings=0)
 
-    metadata_manager: Optional[FullRepoManager] = None
+    metadata_manager: FullRepoManager | None = None
     if repo_root is not None:
         # Make sure if there is a root that we have the absolute path to it.
         repo_root = os.path.abspath(repo_root)

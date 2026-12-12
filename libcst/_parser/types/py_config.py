@@ -4,8 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 
 import abc
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
-from typing import Any, FrozenSet, Mapping, Sequence
+from typing import Any, FrozenSet
 
 from libcst._parser.parso.utils import PythonVersionInfo
 

@@ -4,7 +4,7 @@
 # LICENSE file in the root directory of this source tree.
 #
 
-from typing import Set, Tuple, Union
+from typing import Set, Tuple
 
 from libcst import Import, ImportFrom, ImportStar, Module
 from libcst.codemod import CodemodContext, VisitorBasedCodemodCommand
@@ -54,7 +54,7 @@ class RemoveUnusedImportsCommand(VisitorBasedCodemodCommand):
         self._handle_import(node)
         return False
 
-    def _handle_import(self, node: Union[Import, ImportFrom]) -> None:
+    def _handle_import(self, node: Import | ImportFrom) -> None:
         node_start = self.get_metadata(PositionProvider, node).start.line
         if node_start in self._ignored_lines:
             return

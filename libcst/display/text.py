@@ -6,7 +6,8 @@
 from __future__ import annotations
 
 import dataclasses
-from typing import List, Sequence
+from collections.abc import Sequence
+from typing import List
 
 from libcst import CSTLogicError, CSTNode
 from libcst.helpers import filter_node_fields

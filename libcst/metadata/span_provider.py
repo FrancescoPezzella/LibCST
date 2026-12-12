@@ -4,9 +4,10 @@
 # LICENSE file in the root directory of this source tree.
 
 
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Callable, Iterator, List, Optional
+from typing import List
 
 from libcst import CSTNode, Module
 from libcst._nodes.internal import CodegenState
@@ -31,7 +32,7 @@ class CodeSpan:
 @dataclass(frozen=False)
 class SpanProvidingCodegenState(CodegenState):
     provider: BaseMetadataProvider[CodeSpan]
-    get_length: Optional[Callable[[str], int]] = None
+    get_length: Callable[[str], int] | None = None
     position: int = 0
     _stack: List[int] = field(default_factory=list)
 
@@ -63,8 +64,8 @@ class SpanProvidingCodegenState(CodegenState):
         self,
         node: CSTNode,
         *,
-        start_node: Optional[CSTNode] = None,
-        end_node: Optional[CSTNode] = None,
+        start_node: CSTNode | None = None,
+        end_node: CSTNode | None = None,
     ) -> Iterator[None]:
         start = self.position
         try:

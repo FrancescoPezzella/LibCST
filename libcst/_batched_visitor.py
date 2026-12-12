@@ -4,16 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 
 import inspect
-from typing import (
-    Callable,
-    cast,
-    Iterable,
-    List,
-    Mapping,
-    MutableMapping,
-    Optional,
-    TYPE_CHECKING,
-)
+from collections.abc import Callable, Iterable, Mapping, MutableMapping
+from typing import cast, List, TYPE_CHECKING
 
 from libcst._metadata_dependent import MetadataDependent
 from libcst._typed_visitor import CSTTypedVisitorFunctions
@@ -63,8 +55,8 @@ class BatchableCSTVisitor(CSTTypedVisitorFunctions, MetadataDependent):
 def visit_batched(
     node: CSTNodeT,
     batchable_visitors: Iterable[BatchableCSTVisitor],
-    before_visit: Optional[VisitorMethod] = None,
-    after_leave: Optional[VisitorMethod] = None,
+    before_visit: VisitorMethod | None = None,
+    after_leave: VisitorMethod | None = None,
 ) -> CSTNodeT:
     """
     Do a batched traversal over ``node`` with all ``visitors``.
@@ -107,15 +99,15 @@ class _BatchedCSTVisitor(CSTVisitor):
     """
 
     visitor_methods: _VisitorMethodCollection
-    before_visit: Optional[VisitorMethod]
-    after_leave: Optional[VisitorMethod]
+    before_visit: VisitorMethod | None
+    after_leave: VisitorMethod | None
 
     def __init__(
         self,
         visitor_methods: _VisitorMethodCollection,
         *,
-        before_visit: Optional[VisitorMethod] = None,
-        after_leave: Optional[VisitorMethod] = None,
+        before_visit: VisitorMethod | None = None,
+        after_leave: VisitorMethod | None = None,
     ) -> None:
         super().__init__()
         self.visitor_methods = visitor_methods

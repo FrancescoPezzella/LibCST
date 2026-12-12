@@ -4,8 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 
 
+from collections.abc import Mapping, Sequence
 from textwrap import dedent
-from typing import cast, Mapping, Sequence, Tuple
+from typing import cast, Tuple
 from unittest import mock
 
 import libcst as cst

@@ -6,7 +6,7 @@
 from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path, PurePath
-from typing import List, Optional
+from typing import List
 
 from libcst import Comment, EmptyLine, ImportFrom, Module
 from libcst._types import StrPath
@@ -36,8 +36,8 @@ def insert_header_comments(node: Module, comments: List[str]) -> Module:
 
 
 def get_absolute_module(
-    current_module: Optional[str], module_name: Optional[str], num_dots: int
-) -> Optional[str]:
+    current_module: str | None, module_name: str | None, num_dots: int
+) -> str | None:
     if num_dots == 0:
         # This is an absolute import, so the module is correct.
         return module_name
@@ -65,8 +65,8 @@ def get_absolute_module(
 
 
 def get_absolute_module_for_import(
-    current_module: Optional[str], import_node: ImportFrom
-) -> Optional[str]:
+    current_module: str | None, import_node: ImportFrom
+) -> str | None:
     # First, let's try to grab the module name, regardless of relative status.
     module = import_node.module
     module_name = get_full_name_for_node(module) if module is not None else None
@@ -76,7 +76,7 @@ def get_absolute_module_for_import(
 
 
 def get_absolute_module_for_import_or_raise(
-    current_module: Optional[str], import_node: ImportFrom
+    current_module: str | None, import_node: ImportFrom
 ) -> str:
     module = get_absolute_module_for_import(current_module, import_node)
     if module is None:
@@ -85,8 +85,8 @@ def get_absolute_module_for_import_or_raise(
 
 
 def get_absolute_module_from_package(
-    current_package: Optional[str], module_name: Optional[str], num_dots: int
-) -> Optional[str]:
+    current_package: str | None, module_name: str | None, num_dots: int
+) -> str | None:
     if num_dots == 0:
         # This is an absolute import, so the module is correct.
         return module_name
@@ -106,8 +106,8 @@ def get_absolute_module_from_package(
 
 
 def get_absolute_module_from_package_for_import(
-    current_package: Optional[str], import_node: ImportFrom
-) -> Optional[str]:
+    current_package: str | None, import_node: ImportFrom
+) -> str | None:
     # First, let's try to grab the module name, regardless of relative status.
     module = import_node.module
     module_name = get_full_name_for_node(module) if module is not None else None
@@ -117,7 +117,7 @@ def get_absolute_module_from_package_for_import(
 
 
 def get_absolute_module_from_package_for_import_or_raise(
-    current_package: Optional[str], import_node: ImportFrom
+    current_package: str | None, import_node: ImportFrom
 ) -> str:
     module = get_absolute_module_from_package_for_import(current_package, import_node)
     if module is None:

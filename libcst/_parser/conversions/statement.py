@@ -4,7 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 # pyre-unsafe
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Type
+from collections.abc import Sequence
+from typing import Any, Dict, List, Tuple, Type
 
 from libcst import CSTLogicError
 from libcst._exceptions import ParserSyntaxError, PartialParserSyntaxError
@@ -895,8 +896,8 @@ def convert_for_stmt(config: ParserConfig, children: Sequence[Any]) -> Any:
 def convert_try_stmt(config: ParserConfig, children: Sequence[Any]) -> Any:
     trytoken, try_colon_token, try_suite, *rest = children
     handlers: List[ExceptHandler] = []
-    orelse: Optional[Else] = None
-    finalbody: Optional[Finally] = None
+    orelse: Else | None = None
+    finalbody: Finally | None = None
 
     for clause, colon_token, suite in grouper(rest, 3):
         if isinstance(clause, Token):
@@ -1052,7 +1053,7 @@ def convert_with_item(config: ParserConfig, children: Sequence[Any]) -> Any:
 
 def _extract_async(
     config: ParserConfig, children: Sequence[Any]
-) -> Tuple[List[EmptyLine], Optional[Asynchronous], Any]:
+) -> Tuple[List[EmptyLine], Asynchronous | None, Any]:
     if len(children) == 1:
         (stmt,) = children
 

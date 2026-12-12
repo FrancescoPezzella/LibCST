@@ -6,8 +6,9 @@
 
 import re
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Optional, Pattern, Sequence
+from re import Pattern
 
 from libcst._add_slots import add_slots
 from libcst._nodes.base import BaseLeaf, BaseValueToken, CSTNode, CSTValidationError
@@ -124,7 +125,7 @@ class Newline(BaseLeaf):
     #: A value of ``None`` indicates that the module's default newline sequence should
     #: be used. A value of ``\n`` or ``\r\n`` indicates that the exact value specified
     #: will be used for this newline.
-    value: Optional[str] = None
+    value: str | None = None
 
     def _validate(self) -> None:
         value = self.value
@@ -177,7 +178,7 @@ class TrailingWhitespace(CSTNode):
     whitespace: SimpleWhitespace = SimpleWhitespace.field("")
 
     #: An optional comment appearing after any simple whitespace.
-    comment: Optional[Comment] = None
+    comment: Comment | None = None
 
     #: The newline character that terminates this trailing whitespace.
     newline: Newline = Newline.field()
@@ -215,7 +216,7 @@ class EmptyLine(CSTNode):
     whitespace: SimpleWhitespace = SimpleWhitespace.field("")
 
     #: An optional comment appearing after the indent and extra whitespace.
-    comment: Optional[Comment] = None
+    comment: Comment | None = None
 
     #: The newline character that terminates this empty line.
     newline: Newline = Newline.field()

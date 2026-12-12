@@ -4,7 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 #
 import argparse
-from typing import Generator, Type
+from collections.abc import Generator
+from typing import Type
 
 from libcst.codemod import Codemod, MagicArgsCodemodCommand
 from libcst.codemod.visitors import AddImportsVisitor

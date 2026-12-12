@@ -4,7 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 #
 
-from typing import Dict, Mapping, Optional, Set, Union
+from collections.abc import Mapping
+from typing import Dict, Set, Union
 
 import libcst as cst
 from libcst.helpers.common import ensure_type
@@ -33,7 +34,7 @@ def mangled_name(var: str) -> str:
     return f"{TEMPLATE_PREFIX}{var}{TEMPLATE_SUFFIX}"
 
 
-def unmangled_name(var: str) -> Optional[str]:
+def unmangled_name(var: str) -> str | None:
     if TEMPLATE_PREFIX in var and TEMPLATE_SUFFIX in var:
         prefix, name_and_suffix = var.split(TEMPLATE_PREFIX, 1)
         name, suffix = name_and_suffix.split(TEMPLATE_SUFFIX, 1)
@@ -400,7 +401,7 @@ def parse_template_statement(
     template: str,
     config: cst.PartialParserConfig = _DEFAULT_PARTIAL_PARSER_CONFIG,
     **template_replacements: ValidReplacementType,
-) -> Union[cst.SimpleStatementLine, cst.BaseCompoundStatement]:
+) -> cst.SimpleStatementLine | cst.BaseCompoundStatement:
     """
     Accepts a statement template followed by a trailing newline. If a trailing
     newline is not provided, one will be added. Any :class:`~libcst.CSTNode`

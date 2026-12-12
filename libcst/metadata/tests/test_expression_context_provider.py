@@ -5,7 +5,7 @@
 
 
 from textwrap import dedent
-from typing import cast, Dict, Optional
+from typing import cast, Dict
 
 import libcst as cst
 from libcst import parse_module
@@ -25,7 +25,7 @@ class DependentVisitor(CSTVisitor):
         self,
         *,
         test: UnitTest,
-        name_to_context: Dict[str, Optional[ExpressionContext]] = {},
+        name_to_context: Dict[str, ExpressionContext | None] = {},
         attribute_to_context: Dict[str, ExpressionContext] = {},
         subscript_to_context: Dict[str, ExpressionContext] = {},
         starred_element_to_context: Dict[str, ExpressionContext] = {},

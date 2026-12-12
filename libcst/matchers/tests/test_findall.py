@@ -4,8 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 #
 
+from collections.abc import Sequence
 from textwrap import dedent
-from typing import Optional, Sequence
 
 import libcst as cst
 import libcst.matchers as m
@@ -19,7 +19,7 @@ class MatchersFindAllTest(UnitTest):
         self,
         seq1: Sequence[cst.CSTNode],
         seq2: Sequence[cst.CSTNode],
-        msg: Optional[str] = None,
+        msg: str | None = None,
     ) -> None:
         suffix = "" if msg is None else f"\n{msg}"
         if len(seq1) != len(seq2):

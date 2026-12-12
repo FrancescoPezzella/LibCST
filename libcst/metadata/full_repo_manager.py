@@ -4,8 +4,9 @@
 # LICENSE file in the root directory of this source tree.
 
 
+from collections.abc import Collection, Mapping
 from pathlib import Path
-from typing import Collection, Dict, List, Mapping, TYPE_CHECKING
+from typing import Dict, List, TYPE_CHECKING
 
 import libcst as cst
 from libcst._types import StrPath
@@ -37,7 +38,7 @@ class FullRepoManager:
             when timeout.
         """
         self.root_path: Path = Path(repo_root_dir)
-        self._cache: Dict["ProviderT", Mapping[str, object]] = {}
+        self._cache: Dict[ProviderT, Mapping[str, object]] = {}
         self._timeout = timeout
         self._use_pyproject_toml = use_pyproject_toml
         self._providers = providers
@@ -62,7 +63,7 @@ class FullRepoManager:
         resolution happens.
         """
         if not self._cache:
-            cache: Dict["ProviderT", Mapping[str, object]] = {}
+            cache: Dict[ProviderT, Mapping[str, object]] = {}
             for provider in self._providers:
                 handler = provider.gen_cache
                 if handler:

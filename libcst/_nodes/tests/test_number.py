@@ -3,7 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
 import libcst as cst
 from libcst import parse_expression
@@ -92,8 +92,8 @@ class NumberTest(CSTNodeTest):
         self,
         node: cst.CSTNode,
         code: str,
-        parser: Optional[Callable[[str], cst.CSTNode]],
-        position: Optional[CodeRange] = None,
+        parser: Callable[[str], cst.CSTNode] | None,
+        position: CodeRange | None = None,
     ) -> None:
         self.validate_node(node, code, parser, expected_position=position)
 

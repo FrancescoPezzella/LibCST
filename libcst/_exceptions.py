@@ -3,8 +3,9 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+from collections.abc import Callable, Sequence
 from enum import auto, Enum
-from typing import Any, Callable, final, Optional, Sequence, Tuple
+from typing import Any, final, Tuple
 
 from libcst._tabs import expand_tabs
 
@@ -127,7 +128,7 @@ class ParserSyntaxError(Exception):
         )
 
     @property
-    def context(self) -> Optional[str]:
+    def context(self) -> str | None:
         """
         A formatted string containing the line of code with the syntax error (or a
         non-empty line above it) along with a caret indicating the exact column where

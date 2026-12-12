@@ -4,9 +4,10 @@
 # LICENSE file in the root directory of this source tree.
 
 from abc import ABC, abstractmethod
+from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field, fields, replace
-from typing import Any, cast, ClassVar, Dict, List, Mapping, Sequence, TypeVar, Union
+from typing import Any, cast, ClassVar, Dict, List, TypeVar, Union
 
 from libcst import CSTLogicError
 from libcst._flatten_sentinel import FlattenSentinel
@@ -210,7 +211,7 @@ class CSTNode(ABC):
 
     def visit(
         self: _CSTNodeSelfT, visitor: CSTVisitorT
-    ) -> Union[_CSTNodeSelfT, RemovalSentinel, FlattenSentinel[_CSTNodeSelfT]]:
+    ) -> _CSTNodeSelfT | RemovalSentinel | FlattenSentinel[_CSTNodeSelfT]:
         """
         Visits the current node, its children, and all transitive children using
         the given visitor's callbacks.
@@ -372,7 +373,7 @@ class CSTNode(ABC):
 
     def deep_replace(
         self: _CSTNodeSelfT, old_node: "CSTNode", new_node: CSTNodeT
-    ) -> Union[_CSTNodeSelfT, CSTNodeT]:
+    ) -> _CSTNodeSelfT | CSTNodeT:
         """
         Recursively replaces any instance of ``old_node`` with ``new_node`` by identity.
         Use this to avoid nested ``with_changes`` blocks when you are replacing one of
@@ -388,7 +389,7 @@ class CSTNode(ABC):
 
     def deep_remove(
         self: _CSTNodeSelfT, old_node: "CSTNode"
-    ) -> Union[_CSTNodeSelfT, RemovalSentinel]:
+    ) -> _CSTNodeSelfT | RemovalSentinel:
         """
         Recursively removes any instance of ``old_node`` by identity. Note that if you
         have previously modified the tree in a way that ``old_node`` appears more than

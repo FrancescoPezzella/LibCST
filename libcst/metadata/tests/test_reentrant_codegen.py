@@ -4,8 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 
 
+from collections.abc import Callable
 from textwrap import dedent
-from typing import Callable
 
 import libcst as cst
 from libcst.metadata import ExperimentalReentrantCodegenProvider, MetadataWrapper

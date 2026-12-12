@@ -4,7 +4,8 @@
 # LICENSE file in the root directory of this source tree.
 # pyre-unsafe
 
-from typing import Any, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
 
 from libcst._parser.base_parser import BaseParser
 from libcst._parser.grammar import get_nonterminal_conversions, get_terminal_conversions

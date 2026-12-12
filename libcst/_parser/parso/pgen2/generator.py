@@ -35,7 +35,8 @@ because we made some optimizations.
 """
 
 from ast import literal_eval
-from typing import Any, Generic, Mapping, Sequence, Set, TypeVar, Union
+from collections.abc import Mapping, Sequence
+from typing import Any, Generic, Set, TypeVar
 
 from libcst._parser.parso.pgen2.grammar_parser import GrammarParser, NFAState
 
@@ -81,7 +82,7 @@ class DFAState(Generic[_TokenTypeT]):
 
         # Transitions are basically the only thing that  the parser is using
         # with is_final. Everyting else is purely here to create a parser.
-        self.transitions: Mapping[Union[_TokenTypeT, ReservedString], DFAPlan] = {}
+        self.transitions: Mapping[_TokenTypeT | ReservedString, DFAPlan] = {}
         self.is_final = final in nfa_set
 
     def add_arc(self, next_, label):

@@ -4,7 +4,6 @@
 # LICENSE file in the root directory of this source tree.
 
 from textwrap import dedent
-from typing import Union
 
 import libcst as cst
 from libcst._removal_sentinel import RemovalSentinel
@@ -37,7 +36,7 @@ class _TestVisitor(CSTTransformer):
 
     def on_leave(
         self, original_node: CSTNodeT, updated_node: CSTNodeT
-    ) -> Union[CSTNodeT, RemovalSentinel]:
+    ) -> CSTNodeT | RemovalSentinel:
         self.test.assertTrue(original_node.deep_equals(updated_node))
         # Don't allow type checkers to accidentally refine our return type.
         return_node = updated_node

@@ -5,7 +5,7 @@
 #
 import re
 from abc import ABC
-from typing import Pattern, Union
+from re import Pattern
 
 import libcst
 from libcst.codemod import CodemodContext, VisitorBasedCodemodCommand
@@ -22,7 +22,7 @@ class RemovePyreDirectiveCommand(VisitorBasedCodemodCommand, ABC):
 
     def leave_EmptyLine(
         self, original_node: libcst.EmptyLine, updated_node: libcst.EmptyLine
-    ) -> Union[libcst.EmptyLine, libcst.RemovalSentinel]:
+    ) -> libcst.EmptyLine | libcst.RemovalSentinel:
         if updated_node.comment is None or not bool(
             self._regex_pattern.search(
                 libcst.ensure_type(updated_node.comment, libcst.Comment).value
