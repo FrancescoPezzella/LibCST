@@ -26,34 +26,6 @@ Next free ID: **B-094**
 
 ## Ready
 
-### B-004 · Implicit concatenation of t-strings raises CSTLogicError
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#1485
-- Depends on: B-003
-- Context: `cst.parse_module('x = t"a" t"b"\n')` raises `CSTLogicError("Logic error!")`,
-  although it is valid Python 3.14 (PEP 750). `ConcatenatedString._validate` in
-  `libcst/_nodes/expression.py` only accepts `ConcatenatedString`, `SimpleString` and
-  `FormattedString` on the right side, so a `TemplatedString` always raises. PEP 750
-  only allows t-strings next to other t-strings; CPython rejects every other mix with
-  `SyntaxError: cannot mix t-string literals with string or bytes literals`. libcst
-  raises `CSTLogicError` for `"a" t"b"`, `f"a" t"b"` and `b"a" t"b"`, and wrongly
-  accepts `t"a" "b"` and `t"a" f"b"`.
-- Acceptance:
-  - `parse_module('x = t"a" t"b"\n')` parses and round-trips, also when the parts are on
-    separate lines inside parentheses.
-  - `"a" t"b"`, `f"a" t"b"`, `b"a" t"b"`, `t"a" "b"` and `t"a" f"b"` raise
-    `ParserSyntaxError` or `CSTValidationError` (never `CSTLogicError`), like
-    `"a" b"b"` does today.
-  - Building the nodes directly (`ConcatenatedString(TemplatedString(...), TemplatedString(...))`)
-    validates the same way.
-  - Tests in `libcst/_nodes/tests/test_template_strings.py`, plus a native fixture
-    under `native/libcst/tests/fixtures/` if the grammar changes.
-  - If a node field type is widened: codegen regenerated and `test_codegen_clean` passes.
-- Notes: Confidence high. Check whether the native parser (`grammar.rs`) also needs a
-  change, since it currently accepts `t"a" "b"`. Upstream PR Instagram/LibCST#1493 (by
-  another author, open) is a possible reference; it touches `expression.py`,
-  `matchers/__init__.py`, the t-string tests and `super_strings.py`.
-
 ### B-005 · ScopeProvider puts decorators and defaults of a generic function in the type parameters' scope
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#1505
@@ -1118,6 +1090,35 @@ Next free ID: **B-094**
   small packaging fixes if the owner starts publishing.
 
 ## Done
+
+### B-004 · Implicit concatenation of t-strings raises CSTLogicError
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#1485
+- Depends on: B-003
+- Context: `cst.parse_module('x = t"a" t"b"\n')` raises `CSTLogicError("Logic error!")`,
+  although it is valid Python 3.14 (PEP 750). `ConcatenatedString._validate` in
+  `libcst/_nodes/expression.py` only accepts `ConcatenatedString`, `SimpleString` and
+  `FormattedString` on the right side, so a `TemplatedString` always raises. PEP 750
+  only allows t-strings next to other t-strings; CPython rejects every other mix with
+  `SyntaxError: cannot mix t-string literals with string or bytes literals`. libcst
+  raises `CSTLogicError` for `"a" t"b"`, `f"a" t"b"` and `b"a" t"b"`, and wrongly
+  accepts `t"a" "b"` and `t"a" f"b"`.
+- Acceptance:
+  - `parse_module('x = t"a" t"b"\n')` parses and round-trips, also when the parts are on
+    separate lines inside parentheses.
+  - `"a" t"b"`, `f"a" t"b"`, `b"a" t"b"`, `t"a" "b"` and `t"a" f"b"` raise
+    `ParserSyntaxError` or `CSTValidationError` (never `CSTLogicError`), like
+    `"a" b"b"` does today.
+  - Building the nodes directly (`ConcatenatedString(TemplatedString(...), TemplatedString(...))`)
+    validates the same way.
+  - Tests in `libcst/_nodes/tests/test_template_strings.py`, plus a native fixture
+    under `native/libcst/tests/fixtures/` if the grammar changes.
+  - If a node field type is widened: codegen regenerated and `test_codegen_clean` passes.
+- Notes: Confidence high. Check whether the native parser (`grammar.rs`) also needs a
+  change, since it currently accepts `t"a" "b"`. Upstream PR Instagram/LibCST#1493 (by
+  another author, open) is a possible reference; it touches `expression.py`,
+  `matchers/__init__.py`, the t-string tests and `super_strings.py`.
+- Branch: agent/B-004-tstring-concat
 
 ### B-091 · Measure libcst's Python code with CodSpeed
 - Type: fork
