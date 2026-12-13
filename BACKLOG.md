@@ -26,76 +26,6 @@ Next free ID: **B-091**
 
 ## Ready
 
-### B-003 · Use Ruff instead of Flake8, Black and ufmt/usort
-- Type: fork
-- Upstream: Instagram/LibCST#1506
-- Depends on: B-002
-- Context: Linting uses flake8 (`.flake8`) and formatting uses ufmt (black + usort),
-  pinned in `pyproject.toml` (`black==25.1.0`, `flake8==7.2.0`, `ufmt==2.8.0`,
-  `usort==1.0.8.post1`) and run through the poe tasks `format`, `_flake8` and `_ufmt`.
-  `fixit==2.1.0` is also pinned but not used anywhere. Ruff replaces all of them, is
-  much faster, and is the current standard.
-- Acceptance:
-  - `uv run poe format` runs `ruff check --select I --fix` (import sorting only) and
-    then `ruff format`;
-    `uv run poe lint` runs `ruff check` and `ruff format --check` instead of `_flake8`
-    and `_ufmt`. `_slotscheck` and `_check_copyright` stay: Ruff does not replace them.
-  - `black` (unless it is kept for `test_codemod_cli.py`, see below), `flake8`,
-    `ufmt`, `usort` and `fixit` are removed from the dev dependencies, `.flake8` is
-    deleted, and `[tool.black]`/`[tool.ufmt]` are replaced by `[tool.ruff]` with
-    `target-version = "py311"`.
-  - The Ruff rule set covers at least what `.flake8` enforces today, plus `UP`
-    (pyupgrade) and `I` (isort), so the code stays modern. List the deliberate
-    differences from the old flake8 config in the PR body.
-  - The owner's typing rule from B-002 applies here too: Ruff must never ask for, or
-    make, the two forbidden rewrites (builtin generics and PEP 695 type parameters).
-    Put `UP006`, `UP040`, `UP046`, `UP047` and `UP049` in `ignore`, with a comment
-    that explains why, and also `UP008` (see B-002 for why) and `UP035`: it would keep
-    asking to replace `typing.List`, `typing.Dict` and similar with builtin generics
-    (B-002 already moved the other imports to `collections.abc`). Check with `ruff rule`
-    that no other enabled rule asks for or makes one of those two rewrites. Do not enable `FA`:
-    `from __future__ import annotations` changes how annotations are evaluated at
-    runtime, which codegen relies on.
-    The owner confirmed that `ruff format` may change the layout of lines with type
-    hints or parameters (line breaks, indentation, trailing commas), but never their
-    content.
-  - **Owner's rule: keep LibCST's current formatting as close as possible.** Ruff must
-    format like Black and usort do today, ideally identically, so that the switch
-    changes as few lines as possible. Start from Ruff's Black-compatible defaults
-    (line length 88, double quotes, magic trailing comma respected, no `preview`, no
-    `docstring-code-format`), `extend-exclude` for `native/` and `stubs/` (as in
-    `[tool.ufmt]`), and import sorting configured like usort (`known-first-party =
-    ["libcst"]`, `case-sensitive = false`, `order-by-type = false`,
-    `force-sort-within-sections = true`; usort sorts `import x` and `from x import y`
-    together, case-insensitively). Then:
-    - run the new `poe format` on the code as it is after B-002 and count the changed
-      lines; tune the configuration until that number is as small as Ruff allows;
-    - list every remaining kind of difference in the PR body, with one example each
-      and why no Ruff setting avoids it;
-    - never pick a Ruff option that makes the output differ more from Black.
-  - Codegen formats its output with Ruff instead of ufmt (see
-    `libcst/codegen/generate.py`), and `test_codegen_clean` passes.
-  - Black is also used outside linting: it is the default codemod formatter written by
-    `python -m libcst.tool initialize` (`"formatter": ["black", "-"]` in
-    `libcst/tool.py`), and `libcst/codemod/tests/test_codemod_cli.py` runs it. Keep that
-    default (changing it would change public behaviour) and keep `black` as a
-    dependency of the test suite, or switch the test to `ruff format -` if that keeps
-    testing the same thing. Say in the PR which one you chose.
-  - This item explicitly allows changing: `pyproject.toml` (dev dependencies, poe
-    tasks, tool config), deleting `.flake8`, `uv.lock`, the `lint` job in
-    `.github/workflows/ci.yml`, and `AGENTS.md` (the commands table and the "Style"
-    line under Conventions).
-  - Put the bulk reformat in its own commit, separate from the config change, and add
-    that commit's SHA to `.git-blame-ignore-revs` (create it if needed). That SHA only
-    stays valid if the PR is merged with "Create a merge commit": say so at the top of
-    the PR body. If the PR is squash- or rebase-merged anyway, the SHA must be replaced
-    by the one on `main` afterwards; the owner can add a small item for that.
-  - Full test suite, lint, codegen-clean and typecheck pass.
-- Notes: Confidence medium. With a Black-compatible configuration the reformat diff
-  should be small; if it is still too big for one run, park it with a proposal to split
-  it into "lint" and "format". Because Ruff formats (almost) like Black, `upstream-fix`
-  commits should still cherry-pick onto upstream with little or no reformatting.
-
 ### B-004 · Implicit concatenation of t-strings raises CSTLogicError
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#1485
@@ -1120,6 +1050,77 @@ Next free ID: **B-091**
   small packaging fixes if the owner starts publishing.
 
 ## Done
+
+### B-003 · Use Ruff instead of Flake8, Black and ufmt/usort
+- Type: fork
+- Upstream: Instagram/LibCST#1506
+- Depends on: B-002
+- Context: Linting uses flake8 (`.flake8`) and formatting uses ufmt (black + usort),
+  pinned in `pyproject.toml` (`black==25.1.0`, `flake8==7.2.0`, `ufmt==2.8.0`,
+  `usort==1.0.8.post1`) and run through the poe tasks `format`, `_flake8` and `_ufmt`.
+  `fixit==2.1.0` is also pinned but not used anywhere. Ruff replaces all of them, is
+  much faster, and is the current standard.
+- Acceptance:
+  - `uv run poe format` runs `ruff check --select I --fix` (import sorting only) and
+    then `ruff format`;
+    `uv run poe lint` runs `ruff check` and `ruff format --check` instead of `_flake8`
+    and `_ufmt`. `_slotscheck` and `_check_copyright` stay: Ruff does not replace them.
+  - `black` (unless it is kept for `test_codemod_cli.py`, see below), `flake8`,
+    `ufmt`, `usort` and `fixit` are removed from the dev dependencies, `.flake8` is
+    deleted, and `[tool.black]`/`[tool.ufmt]` are replaced by `[tool.ruff]` with
+    `target-version = "py311"`.
+  - The Ruff rule set covers at least what `.flake8` enforces today, plus `UP`
+    (pyupgrade) and `I` (isort), so the code stays modern. List the deliberate
+    differences from the old flake8 config in the PR body.
+  - The owner's typing rule from B-002 applies here too: Ruff must never ask for, or
+    make, the two forbidden rewrites (builtin generics and PEP 695 type parameters).
+    Put `UP006`, `UP040`, `UP046`, `UP047` and `UP049` in `ignore`, with a comment
+    that explains why, and also `UP008` (see B-002 for why) and `UP035`: it would keep
+    asking to replace `typing.List`, `typing.Dict` and similar with builtin generics
+    (B-002 already moved the other imports to `collections.abc`). Check with `ruff rule`
+    that no other enabled rule asks for or makes one of those two rewrites. Do not enable `FA`:
+    `from __future__ import annotations` changes how annotations are evaluated at
+    runtime, which codegen relies on.
+    The owner confirmed that `ruff format` may change the layout of lines with type
+    hints or parameters (line breaks, indentation, trailing commas), but never their
+    content.
+  - **Owner's rule: keep LibCST's current formatting as close as possible.** Ruff must
+    format like Black and usort do today, ideally identically, so that the switch
+    changes as few lines as possible. Start from Ruff's Black-compatible defaults
+    (line length 88, double quotes, magic trailing comma respected, no `preview`, no
+    `docstring-code-format`), `extend-exclude` for `native/` and `stubs/` (as in
+    `[tool.ufmt]`), and import sorting configured like usort (`known-first-party =
+    ["libcst"]`, `case-sensitive = false`, `order-by-type = false`,
+    `force-sort-within-sections = true`; usort sorts `import x` and `from x import y`
+    together, case-insensitively). Then:
+    - run the new `poe format` on the code as it is after B-002 and count the changed
+      lines; tune the configuration until that number is as small as Ruff allows;
+    - list every remaining kind of difference in the PR body, with one example each
+      and why no Ruff setting avoids it;
+    - never pick a Ruff option that makes the output differ more from Black.
+  - Codegen formats its output with Ruff instead of ufmt (see
+    `libcst/codegen/generate.py`), and `test_codegen_clean` passes.
+  - Black is also used outside linting: it is the default codemod formatter written by
+    `python -m libcst.tool initialize` (`"formatter": ["black", "-"]` in
+    `libcst/tool.py`), and `libcst/codemod/tests/test_codemod_cli.py` runs it. Keep that
+    default (changing it would change public behaviour) and keep `black` as a
+    dependency of the test suite, or switch the test to `ruff format -` if that keeps
+    testing the same thing. Say in the PR which one you chose.
+  - This item explicitly allows changing: `pyproject.toml` (dev dependencies, poe
+    tasks, tool config), deleting `.flake8`, `uv.lock`, the `lint` job in
+    `.github/workflows/ci.yml`, and `AGENTS.md` (the commands table and the "Style"
+    line under Conventions).
+  - Put the bulk reformat in its own commit, separate from the config change, and add
+    that commit's SHA to `.git-blame-ignore-revs` (create it if needed). That SHA only
+    stays valid if the PR is merged with "Create a merge commit": say so at the top of
+    the PR body. If the PR is squash- or rebase-merged anyway, the SHA must be replaced
+    by the one on `main` afterwards; the owner can add a small item for that.
+  - Full test suite, lint, codegen-clean and typecheck pass.
+- Notes: Confidence medium. With a Black-compatible configuration the reformat diff
+  should be small; if it is still too big for one run, park it with a proposal to split
+  it into "lint" and "format". Because Ruff formats (almost) like Black, `upstream-fix`
+  commits should still cherry-pick onto upstream with little or no reformatting.
+- Branch: agent/B-003-ruff
 
 ### B-002 · Drop Python 3.10 and modernize the code to 3.11
 - Type: fork
