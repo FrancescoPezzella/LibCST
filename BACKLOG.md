@@ -22,7 +22,7 @@ Only the owner moves items into *Ready* or *Rejected*.
 - Notes: optional (confidence, hints, constraints).
 ```
 
-Next free ID: **B-093**
+Next free ID: **B-094**
 
 ## Ready
 
@@ -1019,6 +1019,43 @@ Next free ID: **B-093**
   unrelated errors.
 - Acceptance: each use checks the specific exception (and message where useful).
 - Notes: Upstream PR Instagram/LibCST#1501 (other author, open).
+
+### B-093 · Publish the fork under its own package name
+- Type: fork
+- Upstream: none
+- Context: The owner wants to publish the fork on PyPI one day, but **not yet**. The
+  name `libcst` belongs to upstream on PyPI and Test PyPI, so the fork needs its own
+  distribution name. `.github/workflows/pypi_upload.yml` still comes from upstream. It
+  failed on every push to `main` at the Test PyPI upload with `invalid-publisher`,
+  because the fork is not a trusted publisher there. It has been disabled in the GitHub
+  Actions settings since 2026-12-13. When enabled, it uploads to Test PyPI on every push
+  to `main`, and to the real PyPI when a GitHub release is published or the workflow is
+  started by hand (`workflow_dispatch`, which accepts any commit).
+- Acceptance:
+  - `pyproject.toml` has the new distribution name, and `[project.urls]` and the install
+    instructions in `README.rst` point to the fork. `uv.lock` is updated for the new name
+    without other version bumps.
+  - The import name stays `libcst`, unless the owner decides otherwise. The README says
+    that the package cannot be installed next to upstream's `libcst`, because both
+    install the same files.
+  - The dev environment still tests the fork's code. `hypothesmith` depends on `libcst`,
+    so after the rename it can install upstream's package over the fork's.
+  - The built version is the intended one. setuptools-scm reads it from git tags, and the
+    fork has no tags of its own yet.
+  - A wheel and a source distribution build under the new name, and a local install of
+    each in a clean environment can parse a file. The item ends here: nothing is uploaded
+    before the PR is merged.
+- Owner only, after the merge (agents must not enable or start `pypi_upload.yml`, or
+  create tags or releases):
+  1. Register the fork as a trusted publisher on PyPI and on Test PyPI (separate
+     accounts; a "pending publisher" works before the project exists).
+  2. Enable the workflow: `gh workflow enable pypi_upload.yml --repo
+     FrancescoPezzella/LibCST`. The next push to `main` uploads to Test PyPI.
+  3. Check that an install from Test PyPI can parse a file. Only then publish the first
+     GitHub release, which uploads to PyPI.
+- Notes: Do not move this to *Ready* before the owner has chosen the distribution name
+  and the version scheme. This item explicitly allows changing `pypi_upload.yml`. Look at
+  the packaging reports in B-090 again at that point.
 
 <!-- Upstream issues that need no code change in this fork. Listed so that triage does not
      propose them again; the owner can move them to Rejected. -->
