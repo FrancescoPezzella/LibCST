@@ -33,8 +33,7 @@ class TestCodemodCLI(UnitTest):
                 "3.6",
                 str(Path(__file__).parent / "codemod_formatter_error_input.py.txt"),
             ],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
         )
         self.assertIn(
             "error: cannot format -: Cannot parse for target version Python 3.6: 13:10:     async with AsyncExitStack() as stack:",

@@ -25,11 +25,13 @@ from libcst.codegen.transforms import (
 
 
 def format_file(fname: str) -> None:
-    subprocess.check_call(
-        ["ufmt", "format", fname],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    # Same steps as `poe format`: sort the imports, then format.
+    for args in (["check", "--select", "I", "--fix"], ["format"]):
+        subprocess.check_call(
+            [sys.executable, "-m", "ruff", *args, fname],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
 
 
 def clean_generated_code(code: str) -> str:

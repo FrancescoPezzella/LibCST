@@ -646,7 +646,7 @@ for node in all_libcst_nodes:
     generated_code.append("")
     generated_code.append("")
     generated_code.append("@dataclass(frozen=True, eq=False, unsafe_hash=False)")
-    generated_code.append(f'class {node.__name__}({", ".join(classes)}):')
+    generated_code.append(f"class {node.__name__}({', '.join(classes)}):")
     all_exports.add(node.__name__)
 
     fields_printed = False

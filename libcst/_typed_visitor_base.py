@@ -6,7 +6,6 @@
 from collections.abc import Callable
 from typing import Any, cast, TypeVar
 
-
 F = TypeVar("F", bound=Callable)
 
 

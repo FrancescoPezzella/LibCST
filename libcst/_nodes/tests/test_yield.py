@@ -220,10 +220,12 @@ class YieldParsingTest(CSTNodeTest):
         self.validate_node(
             node,
             code,
-            lambda code: ensure_type(
-                ensure_type(parse_statement(code), cst.SimpleStatementLine).body[0],
-                cst.Expr,
-            ).value,
+            lambda code: (
+                ensure_type(
+                    ensure_type(parse_statement(code), cst.SimpleStatementLine).body[0],
+                    cst.Expr,
+                ).value
+            ),
         )
 
     @data_provider(

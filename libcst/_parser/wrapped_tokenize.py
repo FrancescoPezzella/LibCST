@@ -118,7 +118,7 @@ def tokenize_lines_py(
         yield _convert_token(state, curr_token, None)
 
 
-def _convert_token(  # noqa: C901: too complex
+def _convert_token(  # noqa: C901 too complex
     state: _TokenizeState, curr_token: OrigToken, next_token: OrigToken | None
 ) -> Token:
     ct_type = curr_token.type

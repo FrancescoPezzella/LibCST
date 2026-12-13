@@ -317,8 +317,7 @@ class Assignments:
     def __iter__(self) -> Iterator[BaseAssignment]:
         """Iterate through all assignments by ``for i in scope.assignments``."""
         for assignments in self._assignments.values():
-            for assignment in assignments:
-                yield assignment
+            yield from assignments
 
     def __getitem__(self, node: str | cst.CSTNode) -> Collection[BaseAssignment]:
         """Get assignments given a name str or :class:`~libcst.CSTNode` by ``scope.assignments[node]``"""
@@ -339,8 +338,7 @@ class Accesses:
     def __iter__(self) -> Iterator[Access]:
         """Iterate through all accesses by ``for i in scope.accesses``."""
         for accesses in self._accesses.values():
-            for access in accesses:
-                yield access
+            yield from accesses
 
     def __getitem__(self, node: str | cst.CSTNode) -> Collection[Access]:
         """Get accesses given a name str or :class:`~libcst.CSTNode` by ``scope.accesses[node]``"""
@@ -1223,7 +1221,7 @@ class ScopeVisitor(cst.CSTVisitor):
         return False
 
 
-class ScopeProvider(BatchableMetadataProvider[Optional[Scope]]):
+class ScopeProvider(BatchableMetadataProvider[Optional[Scope]]):  # noqa: UP045
     """
     :class:`ScopeProvider` traverses the entire module and creates the scope inheritance
     structure. It provides the scope of name assignment and accesses. It is useful for

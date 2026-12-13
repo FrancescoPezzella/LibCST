@@ -59,9 +59,9 @@ def populate_data_provider_tests(dct: Dict[str, Any]) -> None:
                 if isinstance(provider_data, dict):
                     description = f"{DATA_PROVIDER_DESCRIPTION_PREFIX}{description}"
 
-                assert re.fullmatch(
-                    r"[a-zA-Z0-9_]+", str(description)
-                ), f"Testcase description must be a valid python identifier: '{description}'"
+                assert re.fullmatch(r"[a-zA-Z0-9_]+", str(description)), (
+                    f"Testcase description must be a valid python identifier: '{description}'"
+                )
 
                 @wraps(member)
                 def new_test(
@@ -126,9 +126,9 @@ def validate_provider_tests(dct: Dict[str, Any]) -> None:
         dct[member_name] = new_member
 
 
-TestCaseType = Union[Sequence[object], Mapping[str, object]]
+TestCaseType = Union[Sequence[object], Mapping[str, object]]  # noqa: UP007
 # Can't use Sequence[TestCaseType] here as some clients may pass in a Generator[TestCaseType]
-StaticDataType = Union[Iterable[TestCaseType], Mapping[str, TestCaseType]]
+StaticDataType = Union[Iterable[TestCaseType], Mapping[str, TestCaseType]]  # noqa: UP007
 
 
 def data_provider(

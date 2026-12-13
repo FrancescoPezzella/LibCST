@@ -1,0 +1,6 @@
+# Commits that only reformat code. `git blame` skips them with
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub's blame view reads this file automatically.
+
+# B-003: reformat with Ruff instead of Black and usort
+83f6592a49f1071f7f31a6d96c68d38e8380ded9
