@@ -25,9 +25,7 @@ class CSTDumpGraphvizTest(UnitTest):
             pass ;
             pass
             return
-        """[
-            1:
-        ]
+        """[1:]
     )
     cst: Module
 

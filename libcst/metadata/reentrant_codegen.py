@@ -87,7 +87,7 @@ class CodegenPartial:
         """
         original = self.get_original_module_code()
         patch = self.get_modified_statement_code(node)
-        return f"{original[:self.start_offset]}{patch}{original[self.end_offset:]}"
+        return f"{original[: self.start_offset]}{patch}{original[self.end_offset :]}"
 
     def get_modified_module_bytes(self, node: BaseStatement) -> bytes:
         """

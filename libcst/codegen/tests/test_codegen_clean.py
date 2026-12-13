@@ -143,9 +143,9 @@ class TestCodegenClean(UnitTest):
             expected_cst = cst.parse_expression(expected_code)
 
             result = input_cst.visit(NormalizeUnions())
-            assert isinstance(
-                result, cst.BaseExpression
-            ), f"Expected BaseExpression, got {type(result)}"
+            assert isinstance(result, cst.BaseExpression), (
+                f"Expected BaseExpression, got {type(result)}"
+            )
 
             result_code = cst.Module(body=()).code_for_node(result)
             expected_code_str = cst.Module(body=()).code_for_node(expected_cst)

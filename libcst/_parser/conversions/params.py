@@ -26,7 +26,7 @@ from libcst._parser.types.partials import ParamStarPartial
 from libcst._parser.whitespace_parser import parse_parenthesizable_whitespace
 
 
-@with_production(  # noqa: C901: too complex
+@with_production(  # noqa: C901 too complex
     "typedargslist",
     """(
       (tfpdef_assign (',' tfpdef_assign)* ',' tfpdef_posind [',' [ tfpdef_assign (
@@ -43,7 +43,7 @@ from libcst._parser.whitespace_parser import parse_parenthesizable_whitespace
     )""",
     version=">=3.8",
 )
-@with_production(  # noqa: C901: too complex
+@with_production(  # noqa: C901 too complex
     "typedargslist",
     (
         "(tfpdef_assign (',' tfpdef_assign)* "
@@ -52,7 +52,7 @@ from libcst._parser.whitespace_parser import parse_parenthesizable_whitespace
     ),
     version=">=3.6,<=3.7",
 )
-@with_production(  # noqa: C901: too complex
+@with_production(  # noqa: C901 too complex
     "typedargslist",
     (
         "(tfpdef_assign (',' tfpdef_assign)* "
@@ -104,7 +104,7 @@ def convert_argslist(  # noqa: C901
     kwonly_params: List[Param] = []
     star_kwarg: Param | None = None
 
-    def add_param(
+    def add_param(  # noqa: C901 too complex
         current_param: List[Param] | None, param: Param | ParamStar
     ) -> List[Param] | None:
         nonlocal star_arg

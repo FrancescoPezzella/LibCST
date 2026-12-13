@@ -9,7 +9,6 @@ from typing import Any, final, Tuple
 
 from libcst._tabs import expand_tabs
 
-
 _NEWLINE_CHARS: str = "\r\n"
 
 
