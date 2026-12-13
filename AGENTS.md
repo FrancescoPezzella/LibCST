@@ -151,7 +151,7 @@ command -v cargo || curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchai
 rustup component add rustfmt clippy
 command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh
 # commits (and the run lock) need a git identity; stop and report if it is missing
-git config user.name && git config user.email
+git config user.name && git config user.email   # for the author, see "Commit author"
 # setuptools-scm needs the full history and tags to compute the version
 [ "$(git rev-parse --is-shallow-repository)" = true ] && git fetch --unshallow --tags
 git fetch --tags https://github.com/Instagram/LibCST.git
@@ -162,6 +162,29 @@ rustup installs into `~/.cargo/bin` and uv into `~/.local/bin`. If each command 
 in a fresh shell, start every command with the `export PATH=…` line above.
 
 The first build of the native extension takes a few minutes; that is expected.
+
+## Commit author
+
+Commits are authored by the **GitHub account that runs the agent**, with Claude as
+co-author. Cloud sessions set git's identity to `Claude <noreply@anthropic.com>`, so
+in every cloud session run this block **before the first commit**, including the lock
+commit:
+
+```sh
+who=$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com \(.name // .login)"') &&
+  git config author.email "${who%% *}" && git config author.name "${who#* }" &&
+  git var GIT_AUTHOR_IDENT || echo "NO COMMIT AUTHOR"
+```
+
+- It must print the account's name and noreply address. If it prints `NO COMMIT AUTHOR`
+  or still shows Claude, stop and report it; do not commit as Claude.
+- Never write a fixed person's name or email address here or in a prompt. Someone else
+  may run the agents from their own account.
+- Set only `author.*`. Leave `user.*` (the committer) alone: the cloud signs commits
+  as Claude, and the signature has to match the committer.
+- End every commit message with a `Co-Authored-By:` line for Claude. The automatic
+  lock commits do not need one.
+- On your own computer, skip the block and keep the git identity configured there.
 
 ## Autonomous workflow
 
@@ -183,7 +206,8 @@ says whether the lock is taken: the subject starts with `held` or `free`. Taking
 releasing are ordinary fast-forward pushes, so if two runs race, the second push is
 rejected.
 
-**Take the lock first**, before doing anything else. Run this as **one** block:
+**Take the lock first**, before doing anything else except setting the commit author
+(see "Commit author"). Run this as **one** block:
 
 ```sh
 # fetch the lock branch explicitly: a single-branch clone would not fetch it
