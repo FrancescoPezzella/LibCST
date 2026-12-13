@@ -67,6 +67,7 @@ uv sync --locked --dev            # create venv and build the native extension
 | Format (Ruff: import sorting, then `ruff format`) | `uv run poe format` |
 | Lint (`ruff check`, `ruff format --check`, slotscheck, copyright) | `uv run poe lint` |
 | Type check (pyre, Linux/macOS only) | `uv run poe typecheck` |
+| Python benchmarks (pytest-codspeed; not run by `poe test`; CodSpeed measures them in CI, `codspeed.yml`) | `uv run --group benchmark poe benchmark` (add `--codspeed` for timings). For realistic numbers build the extension in release mode first: `SETUPTOOLS_RUST_CARGO_PROFILE=release uv sync --locked --dev --group benchmark --reinstall-package libcst` |
 | Regenerate generated code | `uv run python -m libcst.codegen.generate all` |
 | Rust tests | `cargo test --manifest-path=native/Cargo.toml --release` |
 | Rust lint | `cargo clippy --manifest-path=native/Cargo.toml --all-targets --all-features` |
