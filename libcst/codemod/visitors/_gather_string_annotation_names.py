@@ -79,7 +79,7 @@ class GatherNamesFromStringAnnotationsVisitor(ContextAwareVisitor):
             return
         try:
             mod = cst.parse_module(value)
-        except cst.ParserSyntaxError:
+        except (cst.ParserSyntaxError, cst.CSTValidationError):
             # Not all strings inside a type annotation are meant to be valid Python code.
             return
         extracted_nodes = m.extractall(

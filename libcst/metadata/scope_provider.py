@@ -948,7 +948,7 @@ class ScopeVisitor(cst.CSTVisitor):
                 try:
                     mod = cst.parse_module(value)
                     mod.visit(self)
-                except cst.ParserSyntaxError:
+                except (cst.ParserSyntaxError, cst.CSTValidationError):
                     # swallow string annotation parsing errors
                     # this is the same behavior as cPython
                     pass

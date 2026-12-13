@@ -1922,6 +1922,17 @@ class ScopeProviderTest(UnitTest):
             self.assertEqual(parse_mock.call_count, len(calls))
             parse_mock.assert_has_calls(calls)
 
+    def test_invalid_string_annotations_are_ignored(self) -> None:
+        # The text of these annotations parses, but fails node validation.
+        for annotation in ('\'t"a" f"b"\'', '\'b"a" "b"\''):
+            with self.subTest(annotation=annotation):
+                m, scopes = get_scope_metadata_provider(
+                    f"from typing import Annotated\nx: {annotation}\n"
+                    f"y: Annotated[int, {annotation}]\n"
+                )
+                self.assertTrue("x" in scopes[m])
+                self.assertTrue("y" in scopes[m])
+
     def test_builtin_scope(self) -> None:
         m, scopes = get_scope_metadata_provider(
             """

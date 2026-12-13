@@ -6,7 +6,7 @@
 from collections.abc import Callable
 
 import libcst as cst
-from libcst import parse_expression
+from libcst import CSTValidationError, parse_expression, parse_module, ParserSyntaxError
 from libcst._nodes.tests.base import CSTNodeTest
 from libcst.metadata import CodeRange
 from libcst.testing.utils import data_provider
@@ -161,6 +161,53 @@ class TemplatedStringTest(CSTNodeTest):
 
     @data_provider(
         (
+            # Implicit concatenation of two t-strings
+            (
+                lambda: cst.ConcatenatedString(
+                    left=cst.TemplatedString(parts=(cst.TemplatedStringText("a"),)),
+                    whitespace_between=cst.SimpleWhitespace(" "),
+                    right=cst.TemplatedString(
+                        parts=(cst.TemplatedStringExpression(expression=cst.Name("b")),)
+                    ),
+                ),
+                't"a" t"{b}"',
+                True,
+                CodeRange((1, 0), (1, 11)),
+            ),
+            # Implicit concatenation of three t-strings
+            (
+                lambda: cst.ConcatenatedString(
+                    left=cst.TemplatedString(parts=(cst.TemplatedStringText("a"),)),
+                    whitespace_between=cst.SimpleWhitespace(" "),
+                    right=cst.ConcatenatedString(
+                        left=cst.TemplatedString(
+                            start="rt'", parts=(cst.TemplatedStringText("b"),), end="'"
+                        ),
+                        right=cst.TemplatedString(
+                            parts=(cst.TemplatedStringText("c"),)
+                        ),
+                    ),
+                ),
+                't"a" rt\'b\'t"c"',
+                True,
+            ),
+        )
+    )
+    def test_valid_concatenated(
+        self,
+        get_node: Callable[[], cst.CSTNode],
+        code: str,
+        check_parsing: bool,
+        position: CodeRange | None = None,
+    ) -> None:
+        node = get_node()
+        if check_parsing:
+            self.validate_node(node, code, parse_expression, expected_position=position)
+        else:
+            self.validate_node(node, code, expected_position=position)
+
+    @data_provider(
+        (
             (
                 lambda: cst.TemplatedString(
                     parts=(cst.TemplatedStringText("foo"),),
@@ -175,9 +222,92 @@ class TemplatedStringTest(CSTNodeTest):
                 ),
                 "right paren without left paren",
             ),
+            (
+                lambda: cst.ConcatenatedString(
+                    cst.SimpleString('"a"'),
+                    cst.TemplatedString(parts=(cst.TemplatedStringText("b"),)),
+                ),
+                "Cannot concatenate t-string and non-t-string",
+            ),
+            (
+                lambda: cst.ConcatenatedString(
+                    cst.FormattedString(parts=(cst.FormattedStringText("a"),)),
+                    cst.TemplatedString(parts=(cst.TemplatedStringText("b"),)),
+                ),
+                "Cannot concatenate t-string and non-t-string",
+            ),
+            (
+                lambda: cst.ConcatenatedString(
+                    cst.SimpleString('b"a"'),
+                    cst.TemplatedString(parts=(cst.TemplatedStringText("b"),)),
+                ),
+                "Cannot concatenate t-string and non-t-string",
+            ),
+            (
+                lambda: cst.ConcatenatedString(
+                    cst.TemplatedString(parts=(cst.TemplatedStringText("a"),)),
+                    cst.SimpleString('"b"'),
+                ),
+                "Cannot concatenate t-string and non-t-string",
+            ),
+            (
+                lambda: cst.ConcatenatedString(
+                    cst.TemplatedString(parts=(cst.TemplatedStringText("a"),)),
+                    cst.FormattedString(parts=(cst.FormattedStringText("b"),)),
+                ),
+                "Cannot concatenate t-string and non-t-string",
+            ),
+            (
+                lambda: cst.ConcatenatedString(
+                    cst.TemplatedString(parts=(cst.TemplatedStringText("a"),)),
+                    cst.ConcatenatedString(
+                        cst.SimpleString('"b"'),
+                        cst.SimpleString('"c"'),
+                    ),
+                ),
+                "Cannot concatenate t-string and non-t-string",
+            ),
         )
     )
     def test_invalid(
         self, get_node: Callable[[], cst.CSTNode], expected_re: str
     ) -> None:
         self.assert_invalid(get_node, expected_re)
+
+    def test_concatenated_roundtrip(self) -> None:
+        for code in (
+            'x = t"a" t"b"\n',
+            'x = (\n    t"a"\n    t"{b}"  # comment\n    T"c"\n)\n',
+        ):
+            with self.subTest(code=code):
+                module = parse_module(code)
+                self.assertEqual(module.code, code)
+                self.assertTrue(
+                    module.deep_equals(parse_module(module.code)),
+                )
+                value = cst.ensure_type(
+                    cst.ensure_type(
+                        cst.ensure_type(module.body[0], cst.SimpleStatementLine).body[
+                            0
+                        ],
+                        cst.Assign,
+                    ).value,
+                    cst.ConcatenatedString,
+                )
+                self.assertIsInstance(value.left, cst.TemplatedString)
+                self.assertIsNone(value.evaluated_value)
+
+    @data_provider(
+        (
+            ('x = "a" t"b"\n',),
+            ('x = f"a" t"b"\n',),
+            ('x = b"a" t"b"\n',),
+            ('x = t"a" "b"\n',),
+            ('x = t"a" f"b"\n',),
+            ('x = t"a" t"b" "c"\n',),
+            ('x = (\n    t"a"\n    "b"\n)\n',),
+        )
+    )
+    def test_concatenated_mixed_invalid(self, code: str) -> None:
+        with self.assertRaises((ParserSyntaxError, CSTValidationError)):
+            parse_module(code)
