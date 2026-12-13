@@ -22,7 +22,7 @@ Only the owner moves items into *Ready* or *Rejected*.
 - Notes: optional (confidence, hints, constraints).
 ```
 
-Next free ID: **B-094**
+Next free ID: **B-095**
 
 ## Ready
 
@@ -1088,6 +1088,31 @@ Next free ID: **B-094**
 - Acceptance: none, as long as the fork does not publish its own packages (the repo
   still contains upstream's `pypi_upload.yml`). Suggest *Rejected*; #1175 and #1249 are
   small packaging fixes if the owner starts publishing.
+
+### B-094 · `GatherNamesFromStringAnnotationsVisitor` skips interpolations of concatenated f-strings and t-strings
+- Type: upstream-fix
+- Upstream: none
+- Depends on: B-004
+- Context: `visit_ConcatenatedString` in
+  `libcst/codemod/visitors/_gather_string_annotation_names.py` always returns `False`.
+  When `evaluated_value` is `None` (an f-string or, after B-004, a t-string is part of
+  the concatenation), `handle_any_string` does nothing and the children are not
+  visited either, so names in the interpolations are missed. A single f-string is
+  visited normally. Reproduction on `main`, with `from typing import TypeVar`:
+  `x: f"{TypeVar('T', bound='Foo')}"` gathers `{'Foo', 'T'}`, but
+  `x: f"{TypeVar('T', bound='Foo')}" f""` gathers nothing. Found by the Proofline
+  review bot on the B-004 PR (#27) for concatenated t-strings.
+- Acceptance:
+  - Concatenated f-strings and t-strings in annotations gather the same names as the
+    single string does (`{'Foo', 'T'}` in the example above).
+  - Plain concatenated strings (`"A" "B"`) behave as before: parsed as one string
+    annotation, not visited twice.
+  - Tests in `libcst/codemod/visitors/tests/test_gather_string_annotation_names.py`
+    for f-strings and t-strings.
+- Notes: Confidence medium-high. Likely fix: return `True` from
+  `visit_ConcatenatedString` when `node.evaluated_value is None`. Check that
+  `ScopeProvider._handle_string_annotation` does not have the same gap. Very rare in
+  real code; low priority. The t-string tests need B-004 on `main`.
 
 ## Done
 
