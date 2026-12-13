@@ -27,7 +27,8 @@ one backlog item ID and work on the branch that is already checked out.
    `cargo fmt`, `cargo clippy` and `cargo test`.
 5. **Commit.** Use small, clear commits, for example
    `Fix <what> in <where> (<ITEM-ID>)`. Refer to the upstream issue as
-   `upstream issue <n>`, following "Don't ping upstream" in `AGENTS.md`.
+   `upstream issue <n>`, following "Mention the upstream issue once" in `AGENTS.md`.
+   Only the PR body links to it.
 
 ## Report back
 
