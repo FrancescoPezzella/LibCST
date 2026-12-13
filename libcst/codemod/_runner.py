@@ -109,7 +109,7 @@ class SkipFile(Exception):
     """
 
 
-TransformResult = Union[
+TransformResult = Union[  # noqa: UP007
     TransformSuccess, TransformFailure, TransformExit, TransformSkip
 ]
 

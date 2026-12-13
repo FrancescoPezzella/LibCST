@@ -21,10 +21,10 @@ from libcst.helpers import get_full_name_for_node
 from libcst.metadata import PositionProvider, QualifiedNameProvider
 
 
-NameOrAttribute = Union[cst.Name, cst.Attribute]
+NameOrAttribute = Union[cst.Name, cst.Attribute]  # noqa: UP007
 NAME_OR_ATTRIBUTE = (cst.Name, cst.Attribute)
 # Union type for *args and **args
-StarParamType = Union[
+StarParamType = Union[  # noqa: UP007
     None,
     cst._maybe_sentinel.MaybeSentinel,
     cst._nodes.expression.Param,
@@ -803,7 +803,7 @@ class ApplyTypeAnnotationsVisitor(ContextAwareTransformer):
 
     # helpers for collecting type information from the stub files
 
-    def _get_module_imports(  # noqa: C901: too complex
+    def _get_module_imports(  # noqa: C901 too complex
         self, stub: cst.Module, existing_import_gatherer: GatherImportsVisitor
     ) -> Dict[str, ImportItem]:
         """Returns a dict of modules that need to be imported to qualify symbols."""
@@ -887,7 +887,7 @@ class ApplyTypeAnnotationsVisitor(ContextAwareTransformer):
         if (
             isinstance(node, cst.Name)
             and (node.value in self.global_names)
-            and not (node.value in self.visited_classes)
+            and node.value not in self.visited_classes
         ):
             return annotation.with_changes(
                 annotation=cst.SimpleString(value=f'"{node.value}"')
@@ -1084,7 +1084,7 @@ class ApplyTypeAnnotationsVisitor(ContextAwareTransformer):
             *statements[1:],
         ]
 
-    def _match_signatures(  # noqa: C901: Too complex
+    def _match_signatures(  # noqa: C901 too complex
         self,
         function: cst.FunctionDef,
         annotations: FunctionAnnotation,

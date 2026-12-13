@@ -171,7 +171,7 @@ class TypeOf(Generic[_MatcherTypeT], BaseMatcherNode):
     def __or__(
         self, other: _OtherNodeMatcherTypeT
     ) -> "TypeOf[_MatcherTypeT | _OtherNodeMatcherTypeT]":
-        return TypeOf[Union[_MatcherTypeT, _OtherNodeMatcherTypeT]](self, other)
+        return TypeOf[Union[_MatcherTypeT, _OtherNodeMatcherTypeT]](self, other)  # noqa: UP007
 
     # pyre-fixme[14]: `__and__` overrides method defined in `BaseMatcherNode`
     #  inconsistently.
@@ -1176,8 +1176,8 @@ def _sequence_matches(  # noqa: C901
     return _SequenceMatchesResult(None, None)
 
 
-_AttributeValueT = Optional[MaybeSentinel | libcst.CSTNode | str | bool]
-_AttributeMatcherT = Optional[BaseMatcherNode | DoNotCareSentinel | str | bool]
+_AttributeValueT = Optional[MaybeSentinel | libcst.CSTNode | str | bool]  # noqa: UP045
+_AttributeMatcherT = Optional[BaseMatcherNode | DoNotCareSentinel | str | bool]  # noqa: UP045
 
 
 def _attribute_matches(  # noqa: C901
@@ -1591,7 +1591,7 @@ class _FindAllVisitor(libcst.CSTVisitor):
 
 def _find_or_extract_all(
     tree: MaybeSentinel | RemovalSentinel | libcst.CSTNode | meta.MetadataWrapper,
-    matcher: Union[
+    matcher: Union[  # noqa: UP007
         BaseMatcherNode,
         MatchIfTrue[libcst.CSTNode],
         _BaseMetadataMatcher,

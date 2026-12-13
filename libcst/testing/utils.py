@@ -126,9 +126,9 @@ def validate_provider_tests(dct: Dict[str, Any]) -> None:
         dct[member_name] = new_member
 
 
-TestCaseType = Union[Sequence[object], Mapping[str, object]]
+TestCaseType = Union[Sequence[object], Mapping[str, object]]  # noqa: UP007
 # Can't use Sequence[TestCaseType] here as some clients may pass in a Generator[TestCaseType]
-StaticDataType = Union[Iterable[TestCaseType], Mapping[str, TestCaseType]]
+StaticDataType = Union[Iterable[TestCaseType], Mapping[str, TestCaseType]]  # noqa: UP007
 
 
 def data_provider(

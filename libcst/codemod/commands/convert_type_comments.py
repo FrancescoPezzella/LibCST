@@ -141,8 +141,8 @@ class _ArityError(Exception):
     pass
 
 
-UnpackedBindings = Union[cst.BaseExpression, List["UnpackedBindings"]]
-UnpackedAnnotations = Union[str, List["UnpackedAnnotations"]]
+UnpackedBindings = Union[cst.BaseExpression, List["UnpackedBindings"]]  # noqa: UP007
+UnpackedAnnotations = Union[str, List["UnpackedAnnotations"]]  # noqa: UP007
 TargetAnnotationPair = Tuple[cst.BaseExpression, str]
 
 

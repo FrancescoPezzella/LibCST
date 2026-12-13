@@ -14,7 +14,7 @@ TEMPLATE_PREFIX: str = "__LIBCST_MANGLED_NAME_"
 TEMPLATE_SUFFIX: str = "_EMAN_DELGNAM_TSCBIL__"
 
 
-ValidReplacementType = Union[
+ValidReplacementType = Union[  # noqa: UP007
     cst.BaseExpression,
     cst.Annotation,
     cst.AssignTarget,
