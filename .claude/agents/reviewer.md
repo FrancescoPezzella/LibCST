@@ -13,6 +13,9 @@ exception is the temporary worktree described in step 2, which you must remove a
 Never run `git checkout`, `git restore`, `git stash` or `git reset` in the main
 checkout.
 
+Speak only Dutch, also in your verdict. Keep the keywords of the verdict format as they
+are. See "Language" in `AGENTS.md`.
+
 ## Check
 
 1. **Correctness.** Does the change fix the root cause, or only the symptom? Think of
