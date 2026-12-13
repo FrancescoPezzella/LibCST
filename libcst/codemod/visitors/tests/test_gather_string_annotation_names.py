@@ -91,3 +91,14 @@ class TestGatherNamesFromStringAnnotationsVisitor(UnitTest):
             """
         )
         self.assertEqual(visitor.names, set())
+
+    def test_invalid_string_annotations_are_ignored(self) -> None:
+        # The text of these annotations parses, but fails node validation.
+        visitor = self.gather_names(
+            """
+            a: 't"a" f"b"'
+            b: 'b"a" "b"'
+            c: "C"
+            """
+        )
+        self.assertEqual(visitor.names, {"C"})
