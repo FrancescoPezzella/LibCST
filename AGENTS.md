@@ -49,8 +49,8 @@ uv sync --locked --dev            # create venv and build the native extension
 | One test module | `uv run python -m unittest libcst._nodes.tests.test_funcdef -v` |
 | One test case | `uv run python -m unittest libcst._nodes.tests.test_funcdef.FunctionDefCreationTest -v` |
 | Coverage (must stay ≥ 93%) | `uv run coverage report` (after `poe test`) |
-| Format | `uv run poe format` |
-| Lint (flake8, ufmt, slotscheck, copyright) | `uv run poe lint` |
+| Format (Ruff: import sorting, then `ruff format`) | `uv run poe format` |
+| Lint (`ruff check`, `ruff format --check`, slotscheck, copyright) | `uv run poe lint` |
 | Type check (pyre, Linux/macOS only) | `uv run poe typecheck` |
 | Regenerate generated code | `uv run python -m libcst.codegen.generate all` |
 | Rust tests | `cargo test --manifest-path=native/Cargo.toml --release` |
@@ -78,12 +78,9 @@ uv sync --locked --dev            # create venv and build the native extension
   header as existing files. `scripts/check_copyright.py` enforces this in `poe lint`,
   but it only checks files that are **committed** (`git ls-tree HEAD`), so run lint
   again after committing new files. Rust files use the same header with `//`.
-- **Style.** Python is formatted with ufmt (black + usort). Rust with rustfmt. Fully
+- **Style.** Python is linted and formatted with Ruff (Black-compatible style,
+  usort-like import order; config in `pyproject.toml`). Rust with rustfmt. Fully
   type-annotate Python code; it is checked by pyre.
-- **Type hints.** Existing type hints may be modernized, but only in a PR of their own
-  that changes nothing else, never as a side effect of another change. Two rewrites are
-  forbidden: `TypeVar` self types → `Self`, and PEP 695 syntax (`def f[T](...)`,
-  `class C[T]`, `type X = …`). Correcting a *wrong* type hint is a normal bug fix.
 - **Codegen.** `libcst/matchers/__init__.py`, `libcst/_typed_visitor.py` and
   `libcst/matchers/_return_types.py` are generated. When a node class or its fields
   change, run `uv run python -m libcst.codegen.generate all` and commit the result.

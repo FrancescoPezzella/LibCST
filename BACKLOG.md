@@ -682,8 +682,9 @@ Next free ID: **B-093**
 - Depends on: B-003
 - Context: B-002 modernized the type hints but left `typing.List`, `Dict`, `Set`,
   `Tuple`, `Type` and `FrozenSet` alone, because the owner's typing rule forbade that
-  rewrite. The owner has since allowed it, in a PR of its own. This replaces the typing
-  rule in B-002 and B-003; the current rule is under "Conventions" in `AGENTS.md`.
+  rewrite. The owner has since allowed it, in a PR of its own. Two rewrites are still
+  forbidden: `TypeVar` self types → `Self`, and PEP 695 syntax (`def f[T](...)`,
+  `class C[T]`, `type X = …`). This replaces the typing rule in B-002 and B-003.
 - Acceptance:
   - The PR only changes type hints, the `typing` imports they used, the Ruff config
     below and regenerated code. No other cleanup, and no change in behaviour.
