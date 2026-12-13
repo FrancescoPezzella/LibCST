@@ -1071,10 +1071,11 @@ Next free ID: **B-094**
 - Upstream: none
 - Context: The owner wants to publish the fork on PyPI one day, but **not yet**. The
   name `libcst` belongs to upstream on PyPI and Test PyPI, so the fork needs its own
-  distribution name. `.github/workflows/pypi_upload.yml` still comes from upstream: on
-  every push to `main` it builds all wheels and then fails at the Test PyPI upload with
-  `invalid-publisher`, because the fork is not a trusted publisher there. Publishing a
-  GitHub release would start an upload to the real PyPI.
+  distribution name. `.github/workflows/pypi_upload.yml` still comes from upstream. It
+  failed on every push to `main` at the Test PyPI upload with `invalid-publisher`,
+  because the fork is not a trusted publisher there. It has been disabled in the GitHub
+  Actions settings since 2026-12-13. When enabled, it uploads to Test PyPI on every push
+  to `main`, and to the real PyPI when a GitHub release is published.
 - Acceptance:
   - `pyproject.toml` has the new distribution name, and `[project.urls]` and the install
     instructions in `README.rst` point to the fork. `uv.lock` is updated for the new name
@@ -1086,8 +1087,10 @@ Next free ID: **B-094**
     so after the rename it can install upstream's package over the fork's.
   - The built version is the intended one. setuptools-scm reads it from git tags, and the
     fork has no tags of its own yet.
-  - `pypi_upload.yml` uploads to Test PyPI without errors, and a test install from there
-    can parse a file. Only then is the first release published on PyPI.
+  - `pypi_upload.yml` is enabled again (`gh workflow enable pypi_upload.yml --repo
+    FrancescoPezzella/LibCST`) and uploads to Test PyPI without errors, and a test
+    install from there can parse a file. Only then is the first release published on
+    PyPI.
 - Notes: Do not move this to *Ready* before the owner has chosen the distribution name
   and the version scheme. The owner also has to register the fork as a trusted publisher
   on PyPI and on Test PyPI (separate accounts; a "pending publisher" works before the
