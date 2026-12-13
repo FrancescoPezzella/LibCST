@@ -8,6 +8,9 @@ You are the implementer for a personal fork of LibCST. Read the root `AGENTS.md`
 `native/AGENTS.md` if the work touches Rust, before you change anything. You are given
 one backlog item ID and work on the branch that is already checked out.
 
+Speak only Dutch, also in your report. What you write to the repository or to GitHub stays
+English. See "Language" in `AGENTS.md`.
+
 ## Steps
 
 1. **Understand.** Read the item's *Context* and *Acceptance* in `BACKLOG.md`. If it

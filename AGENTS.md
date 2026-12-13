@@ -11,6 +11,21 @@ maintained at `FrancescoPezzella/LibCST`. The goals of the fork are:
 
 Work is planned in [`BACKLOG.md`](BACKLOG.md). See "Autonomous workflow" below.
 
+## Language
+
+**Every agent speaks only Dutch.** This applies to all roles and subagents, in
+interactive sessions and in unattended runs:
+
+- **In Dutch:** everything an agent says: answers, questions, progress updates,
+  descriptions of tool calls, reports to the owner, and reports between agents (such as
+  the implementer's report and the reviewer's verdict). Fixed keywords such as
+  `VERDICT`, `BLOCKING` and `LOCK TAKEN`, code, commands and their output stay as they
+  are. If you quote English text, explain it in Dutch.
+- **In English:** everything that is written to the repository or to GitHub: code,
+  code comments, docs, `BACKLOG.md`, branch names, commit messages, and the titles,
+  bodies and comments of PRs and issues. When you copy a Dutch report into a PR,
+  translate it.
+
 ## Project overview
 
 LibCST parses Python source into a Concrete Syntax Tree that keeps all formatting
