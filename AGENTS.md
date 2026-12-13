@@ -80,6 +80,10 @@ uv sync --locked --dev            # create venv and build the native extension
   again after committing new files. Rust files use the same header with `//`.
 - **Style.** Python is formatted with ufmt (black + usort). Rust with rustfmt. Fully
   type-annotate Python code; it is checked by pyre.
+- **Type hints.** Existing type hints may be modernized, but only in a PR of their own
+  that changes nothing else, never as a side effect of another change. Two rewrites are
+  forbidden: `TypeVar` self types → `Self`, and PEP 695 syntax (`def f[T](...)`,
+  `class C[T]`, `type X = …`). Correcting a *wrong* type hint is a normal bug fix.
 - **Codegen.** `libcst/matchers/__init__.py`, `libcst/_typed_visitor.py` and
   `libcst/matchers/_return_types.py` are generated. When a node class or its fields
   change, run `uv run python -m libcst.codegen.generate all` and commit the result.
