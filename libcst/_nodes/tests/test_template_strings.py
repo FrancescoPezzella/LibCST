@@ -181,14 +181,14 @@ class TemplatedStringTest(CSTNodeTest):
                     whitespace_between=cst.SimpleWhitespace(" "),
                     right=cst.ConcatenatedString(
                         left=cst.TemplatedString(
-                            start="tr'", parts=(cst.TemplatedStringText("b"),), end="'"
+                            start="rt'", parts=(cst.TemplatedStringText("b"),), end="'"
                         ),
                         right=cst.TemplatedString(
                             parts=(cst.TemplatedStringText("c"),)
                         ),
                     ),
                 ),
-                't"a" tr\'b\'t"c"',
+                't"a" rt\'b\'t"c"',
                 True,
             ),
         )

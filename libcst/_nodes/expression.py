@@ -1220,10 +1220,10 @@ class ConcatenatedString(BaseString):
     """
 
     #: String on the left of the concatenation.
-    left: SimpleString | FormattedString
+    left: SimpleString | FormattedString | TemplatedString
 
     #: String on the right of the concatenation.
-    right: Union[SimpleString, FormattedString, "ConcatenatedString"]
+    right: Union[SimpleString, FormattedString, TemplatedString, "ConcatenatedString"]
 
     lpar: Sequence[LeftParen] = ()
     #: Sequence of parenthesis for precidence dictation.
@@ -1249,14 +1249,25 @@ class ConcatenatedString(BaseString):
         if bool(self.right.lpar) or bool(self.right.rpar):
             raise CSTValidationError("Cannot concatenate parenthesized strings.")
 
+        # Cannot concatenate t-strings with str or bytes
+        lefttemplated = isinstance(self.left, TemplatedString)
+        right = self.right
+        if isinstance(right, ConcatenatedString):
+            righttemplated = isinstance(right.left, TemplatedString)
+        else:
+            righttemplated = isinstance(right, TemplatedString)
+        if lefttemplated != righttemplated:
+            raise CSTValidationError("Cannot concatenate t-string and non-t-string.")
+
         # Cannot concatenate str and bytes
         leftbytes = "b" in self.left.prefix
-        right = self.right
         if isinstance(right, ConcatenatedString):
             rightbytes = "b" in right.left.prefix
         elif isinstance(right, SimpleString):
             rightbytes = "b" in right.prefix
         elif isinstance(right, FormattedString):
+            rightbytes = "b" in right.prefix
+        elif isinstance(right, TemplatedString):
             rightbytes = "b" in right.prefix
         else:
             raise CSTLogicError("Logic error!")
@@ -1285,11 +1296,13 @@ class ConcatenatedString(BaseString):
         """
         Return an :func:`ast.literal_eval` evaluated str of recursively concatenated :py:attr:`left` and :py:attr:`right`
         if and only if both :py:attr:`left` and :py:attr:`right` are composed by :class:`SimpleString` or :class:`ConcatenatedString`
-        (:class:`FormattedString` cannot be evaluated).
+        (:class:`FormattedString` and :class:`TemplatedString` cannot be evaluated).
         """
         left = self.left
         right = self.right
-        if isinstance(left, FormattedString) or isinstance(right, FormattedString):
+        if isinstance(left, (FormattedString, TemplatedString)) or isinstance(
+            right, (FormattedString, TemplatedString)
+        ):
             return None
         left_val = left.evaluated_value
         right_val = right.evaluated_value
