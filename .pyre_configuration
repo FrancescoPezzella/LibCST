@@ -1,6 +1,7 @@
 {
     "exclude": [
-        ".*\/native\/.*"
+        ".*\/native\/.*",
+        ".*\/scripts\/benchmarks\/data\/.*"
     ],
     "ignore_all_errors": [
         ".venv"

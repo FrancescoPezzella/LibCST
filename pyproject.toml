@@ -55,10 +55,20 @@ docs = [
     "nbsphinx>=0.4.2",
     "jinja2==3.1.6",
 ]
+# Python benchmarks in scripts/benchmarks/, measured by CodSpeed in CI
+# (.github/workflows/codspeed.yml). Not part of `dev`: the test suite uses unittest.
+benchmark = [
+    "pytest-codspeed>=5.1.0",
+]
 
 [tool.ruff]
 target-version = "py311"
-extend-exclude = ["native/", "stubs/"]
+extend-exclude = [
+    "native/",
+    "stubs/",
+    # Frozen benchmark input: a copy of a libcst module that must never change.
+    "scripts/benchmarks/data/",
+]
 
 [tool.ruff.lint]
 # What the old flake8 config enforced (pycodestyle errors and warnings that the
@@ -138,6 +148,8 @@ lint = ["_ruff_check", "_ruff_format_check", "_slotscheck", "_check_copyright"]
 test = "python -m coverage run -m libcst.tests"
 typecheck = "pyre check"
 docs = "sphinx-build -ab html docs/source docs/build"
+# Needs the `benchmark` dependency group: `uv run --group benchmark poe benchmark`.
+benchmark = "pytest scripts/benchmarks"
 
 [tool.slotscheck]
 exclude-modules = '^libcst\.(testing|tests)'
