@@ -44,8 +44,8 @@ Next free ID: **B-093**
   - The input is a fixed file that is committed only for the benchmarks: a frozen copy
     of a large libcst module (for example `libcst/_nodes/expression.py`), with its
     copyright header. Do not read the live module or the Rust fixtures: those change,
-    and then the results of two commits cannot be compared. Exclude the copy in
-    whichever formatter and linter config is current (B-003 replaces ufmt with Ruff).
+    and then the results of two commits cannot be compared. Exclude the copy
+    from Ruff with `extend-exclude` in `[tool.ruff]`.
   - `uv run poe lint` and `uv run poe typecheck` still pass. Pyre checks the whole
     repository in strict mode, so it will also see the benchmarks, their `pytest`
     import and the frozen copy.
