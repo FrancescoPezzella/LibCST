@@ -13,9 +13,7 @@ from libcst.codemod.commands.rename import RenameCommand
 
 
 class RenameTypingGenericAliases(MagicArgsCodemodCommand):
-    DESCRIPTION: str = (
-        "Rename typing module aliases of builtin generics in Python 3.9+, for example: `typing.List` -> `list`"
-    )
+    DESCRIPTION: str = "Rename typing module aliases of builtin generics in Python 3.9+, for example: `typing.List` -> `list`"
 
     MAPPING: dict[str, str] = {
         "typing.List": "builtins.list",

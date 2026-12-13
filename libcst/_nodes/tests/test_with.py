@@ -230,7 +230,7 @@ class WithTest(CSTNodeTest):
                     lpar=cst.LeftParen(whitespace_after=cst.SimpleWhitespace(" ")),
                     rpar=cst.RightParen(whitespace_before=cst.SimpleWhitespace(" ")),
                 ),
-                "code": ("with ( foo(),\n" "       bar(), ): pass\n"),  # noqa
+                "code": ("with ( foo(),\n       bar(), ): pass\n"),  # noqa
                 "parser": parse_statement,
                 "expected_position": CodeRange((1, 0), (2, 21)),
             },
@@ -329,5 +329,6 @@ class WithTest(CSTNodeTest):
         )
         module = cst.Module([])
         self.assertEqual(
-            module.code_for_node(node), ("with ( foo(),\n" "bar(), ): pass\n")  # noqa
+            module.code_for_node(node),
+            ("with ( foo(),\nbar(), ): pass\n"),  # noqa
         )

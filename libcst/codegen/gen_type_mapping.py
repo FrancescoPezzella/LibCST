@@ -54,7 +54,7 @@ for node in sorted(nodebases.keys(), key=lambda node: node.__name__):
         or base_uses.sequence
     ):
         valid_return_types.append("RemovalSentinel")
-    generated_code.append(f'    {name}: Union[{", ".join(valid_return_types)}],')
+    generated_code.append(f"    {name}: Union[{', '.join(valid_return_types)}],")
 generated_code.append("}")
 
 if __name__ == "__main__":

@@ -12,7 +12,6 @@ from re import Pattern
 from typing import Literal, Optional, Union
 
 from libcst import CSTLogicError
-
 from libcst._add_slots import add_slots
 from libcst._maybe_sentinel import MaybeSentinel
 from libcst._nodes.base import CSTNode, CSTValidationError

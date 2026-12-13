@@ -59,9 +59,9 @@ def populate_data_provider_tests(dct: Dict[str, Any]) -> None:
                 if isinstance(provider_data, dict):
                     description = f"{DATA_PROVIDER_DESCRIPTION_PREFIX}{description}"
 
-                assert re.fullmatch(
-                    r"[a-zA-Z0-9_]+", str(description)
-                ), f"Testcase description must be a valid python identifier: '{description}'"
+                assert re.fullmatch(r"[a-zA-Z0-9_]+", str(description)), (
+                    f"Testcase description must be a valid python identifier: '{description}'"
+                )
 
                 @wraps(member)
                 def new_test(
