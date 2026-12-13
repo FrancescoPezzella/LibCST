@@ -51,7 +51,10 @@ disclosure of security bugs. In those cases, please go through the process
 outlined on that page and do not file a public issue.
 
 ## Coding Style
-We use flake8 and ufmt to enforce coding style.
+We use [Ruff](https://docs.astral.sh/ruff/) to lint and format the code, in a
+Black-compatible style with usort-like import order. The configuration is in
+`pyproject.toml`. Run `uv run poe format` to format your changes and
+`uv run poe lint` to check them.
 
 ## License
 By contributing to LibCST, you agree that your contributions will be licensed
