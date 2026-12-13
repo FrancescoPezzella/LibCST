@@ -22,7 +22,7 @@ Only the owner moves items into *Ready* or *Rejected*.
 - Notes: optional (confidence, hints, constraints).
 ```
 
-Next free ID: **B-091**
+Next free ID: **B-093**
 
 ## Ready
 
@@ -605,6 +605,37 @@ Next free ID: **B-091**
   libcst (native extension) or in CPython, and fix it if it is in libcst.
 - Notes: Confidence low. This probably cannot run in a normal agent environment (needs
   docker). If it cannot be reproduced, park it right away with that reason.
+
+### B-092 · Use builtin generics in type hints (`List[...]` → `list[...]`)
+- Type: fork
+- Upstream: none
+- Depends on: B-003
+- Context: B-002 modernized the type hints but left `typing.List`, `Dict`, `Set`,
+  `Tuple`, `Type` and `FrozenSet` alone, because the owner's typing rule forbade that
+  rewrite. The owner has since allowed it, in a PR of its own. Two rewrites are still
+  forbidden: `TypeVar` self types → `Self`, and PEP 695 syntax (`def f[T](...)`,
+  `class C[T]`, `type X = …`). This replaces the typing rule in B-002 and B-003.
+- Acceptance:
+  - The PR only changes type hints, the `typing` imports they used, the Ruff config
+    below and regenerated code. No other cleanup, and no change in behaviour.
+  - Ruff's `UP006` is applied to `libcst` and `scripts` in its own commit. Then remove
+    the `typing` imports that are no longer used (`F401`); check every removal in an
+    `__init__.py`, which may be a re-export.
+  - `UP006` and `UP035` are removed from `ignore` in `[tool.ruff.lint]`, so new code
+    follows the same style. `UP008`, `UP040`, `UP046`, `UP047` and `UP049` stay ignored.
+    Update the comment there that explains the typing rule.
+  - The diff contains neither forbidden rewrite: no `Self`, and no PEP 695 syntax. Say
+    in the PR how that was checked.
+  - Tests that use `typing.List` and similar on purpose keep doing so, with a
+    per-file ignore or `noqa`. For example, `libcst/tests/test_type_enforce.py` tests
+    the `typing` forms, which users of libcst may still write.
+  - Codegen reads the node classes' annotations: update the generator if needed,
+    regenerate, and commit the result. `test_codegen_clean` passes.
+  - The public API does not change. Full test suite, lint and typecheck pass.
+- Notes: Confidence medium-high. A trial run on the B-003 branch changed 584 places in
+  94 files, all with Ruff's automatic fix; the tests were not run. Watch for classes
+  with a field called `type`: in `libcst/_nodes/tests/base.py` the result is
+  `type: type[cst.CSTNode]`, which a type checker may reject.
 
 ## Proposed
 
