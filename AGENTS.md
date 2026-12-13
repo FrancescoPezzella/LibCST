@@ -135,12 +135,21 @@ uv sync --locked --dev            # create venv and build the native extension
   As an extra guard, run `gh repo set-default FrancescoPezzella/LibCST` once per
   checkout. Before creating a PR, check that the target repo printed by the tool is
   the fork; if it is `Instagram/LibCST`, stop.
-- **Don't ping upstream.** GitHub can add a "mentioned this issue" entry to an upstream
-  issue when a fork's commits or PRs link to it. Do not create such links:
+- **Mention the upstream issue once, in the PR that solves it.** GitHub can add a
+  "mentioned this issue" entry to an upstream issue when a fork's commits or PRs link to
+  it. The owner wants that entry for every upstream issue the fork solves, and no others:
+  - In the body of a PR that **solves** an upstream issue, put a real link on its own
+    line, without backticks: `Upstream issue: Instagram/LibCST#1234`. If the PR solves
+    several issues, add one such line for each. Do not put `Fixes`, `Closes` or
+    `Resolves` before the reference: the upstream issue stays open until upstream
+    fixes it.
+  - Everywhere else in PR bodies, and in all comments, put the reference in backticks:
+    `` `Instagram/LibCST#1234` ``. This includes issues that are only related or only
+    partly solved, and PRs that only change the backlog (triage, *Parked*).
   - In commit messages, write `upstream issue 1234`. Do not write `Instagram/LibCST#1234`,
-    a bare `#1234`, or an issue URL.
-  - In PR bodies and comments, put the reference in backticks: `` `Instagram/LibCST#1234` ``.
+    a bare `#1234`, or an issue URL: every push or rebase could add another entry.
   - In `BACKLOG.md`, plain references are fine. File contents do not create links.
+  - Never comment on the upstream issue itself.
 
 ## Cloud / fresh environment setup
 
@@ -302,8 +311,9 @@ With the lock held, first handle open CodeRabbit comments on existing agent PRs 
    branch name. Change only that item's lines, to avoid conflicts with other branches.
 6. Push the branch and open a PR against the fork's `main` (see Fork-specific rules).
    Title: `[<type>] <ITEM-ID>: <title>`. The body must contain: what was wrong, what
-   changed, how it was tested (commands and results), the reviewer's verdict, and the
-   upstream issue reference if there is one, in backticks (see "Don't ping upstream").
+   changed, how it was tested (commands and results), the reviewer's verdict, and, if
+   the PR solves an upstream issue, the line `Upstream issue: Instagram/LibCST#1234`
+   as a real link, without backticks (see "Mention the upstream issue once").
    Then ask CodeRabbit for a review (see "CodeRabbit review comments").
 7. **If the item cannot be finished** (unclear, too big, tests can't pass, needs a
    decision): do not open a half-done code PR. Instead open a PR that only moves the

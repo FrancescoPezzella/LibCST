@@ -54,7 +54,8 @@ Skip:
 4. Push. If you used an existing triage PR, add a comment to it listing the new
    proposals. Otherwise open a PR against the fork, following the "Fork-specific rules" in
    `AGENTS.md`, titled `[triage] Backlog proposals <YYYY-MM-DD>`. List the proposals
-   in the body, with upstream references in backticks (see "Don't ping upstream").
+   in the body, with upstream references in backticks, because a proposal does not
+   solve the issue yet (see "Mention the upstream issue once" in `AGENTS.md`).
 5. If nothing is worth proposing, do not open a PR. Report that instead.
 
 ## Never merge
