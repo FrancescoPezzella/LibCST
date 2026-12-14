@@ -127,7 +127,8 @@ uv sync --locked --dev            # create venv and build the native extension
 - Do not update pinned dev tool versions (black, flake8, pyre, …) or `uv.lock` as a side
   effect. Only when the backlog item asks for it.
 - Do not weaken, skip or delete existing tests to make a change pass.
-- Do not open pull requests or issues against the upstream `Instagram/LibCST` repo.
+- Do not open pull requests or issues against the upstream `Instagram/LibCST` repo, and
+  do not comment on anything there.
 
 ## Fork-specific rules
 
@@ -223,6 +224,11 @@ in `.claude/agents/`:
 | `implementer` | Implements one *Ready* backlog item on its own branch, test first. |
 | `reviewer` | Read-only review of the implementer's diff before a PR is opened. |
 
+The prompts of scheduled tasks point to this file and the role files. A prompt may
+also check that those files exist, which they cannot do themselves, and repeat a few
+safety rules that do not change. Put new or changed rules in the files, not in a
+prompt: a copy in a prompt goes stale.
+
 ### One implementation run
 
 Only **one** implementation run may be active at a time, whether scheduled or manual.
@@ -307,15 +313,16 @@ The `free` commit's parent is the commit you inspected, not whatever the lock is
 If the lock changed in the meantime (a new run took it), the push is rejected and the
 new lock stays. To try again, start over with the inspect step.
 
-With the lock held, first handle open CodeRabbit comments on existing agent PRs (see
-"CodeRabbit review comments" below). Then:
+With the lock held, in a fresh environment do the setup in "Cloud / fresh environment
+setup" before the first build or test. Then handle open CodeRabbit comments on existing
+agent PRs (see "CodeRabbit review comments" below), and after that:
 
 1. Read `BACKLOG.md`. Take the **first** item under *Ready* that has no branch yet:
    check with `git ls-remote --heads origin 'agent/*'`. A branch named
    `agent/<ITEM-ID>-…` means the item is already being worked on; skip it. Also skip
    an item with a `Depends on:` line unless every item it names is under *Done* in
    `BACKLOG.md` on `origin/main` (that is, its PR has been merged). If no item is
-   left, stop and report that nothing is ready.
+   left, release the lock, report that nothing is ready and end the run.
 2. **Claim the item right away.** Create branch `agent/<ITEM-ID>-<short-slug>` from
    the latest `origin/main` and push it immediately, before doing any work
    (`git push -u origin HEAD`). This makes the claim visible to later runs. If a later
@@ -338,6 +345,10 @@ With the lock held, first handle open CodeRabbit comments on existing agent PRs 
 
 Do one backlog item per run. Never leave failing tests in a PR without saying so
 prominently at the top of the PR body.
+
+**End every run with a short report**, also when it stops early: the commit author
+used, whether the lock was taken and released, the CodeRabbit comments handled (per
+PR), the backlog item worked on with its PR link, and anything that failed.
 
 ### CodeRabbit review comments
 
