@@ -2395,6 +2395,17 @@ class ScopeProviderTest(UnitTest):
                 self.assertIsInstance(scope, GlobalScope)
                 self.assertEqual(referents, set())
 
+    def test_function_return_annotation_sees_decorator_walrus(self) -> None:
+        m, scopes = get_scope_metadata_provider(
+            "@(dec := (lambda f: f))\ndef f() -> dec:\n    pass\n"
+        )
+        f = ensure_type(m.body[0], cst.FunctionDef)
+        walrus_target = ensure_type(f.decorators[0].decorator, cst.NamedExpr).target
+        assert f.returns
+        scope, referents = self._get_access_referents(scopes, f.returns.annotation)
+        self.assertIsInstance(scope, GlobalScope)
+        self.assertEqual(referents, {walrus_target})
+
     def test_type_alias_lambda_default_scope(self) -> None:
         m, scopes = get_scope_metadata_provider(
             """
