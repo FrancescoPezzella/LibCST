@@ -26,31 +26,6 @@ Next free ID: **B-095**
 
 ## Ready
 
-### B-006 · GatherExportsVisitor ignores `__all__.append()`, `.extend()` and `.remove()`
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#1481
-- Depends on: B-003
-- Context: `GatherExportsVisitor` (`libcst/codemod/visitors/_gather_exports.py`) reads
-  `__all__` assignments, annotated assignments and `+=`, but has no `visit_Call`, so
-  the method calls that the typing spec lists as supported `__all__` idioms are
-  ignored. As a result `RemoveUnusedImportsCommand` deletes an import that is only
-  exported through `.append()`:
-  `'from pkg.core import helper\n\n__all__ = []\n__all__.append("helper")\n'` loses
-  its import.
-- Acceptance:
-  - `__all__ = []` + `__all__.append("a")` → `explicit_exported_objects == {"a"}`.
-  - `__all__ = []` + `__all__.extend(["a"])` (and a tuple) → `{"a"}`.
-  - `__all__ = ["a", "b"]` + `__all__.remove("a")` → `{"b"}`. (The issue body says
-    `['a']`; that is a typo, corrected in the issue's first comment.)
-  - Dynamic arguments such as `__all__.extend(sub.__all__)` are ignored, as are calls on
-    other names (`other.append("x")`).
-  - `RemoveUnusedImportsCommand` keeps the import in the example above.
-  - Tests in `libcst/codemod/visitors/tests/test_gather_exports.py` and
-    `libcst/codemod/commands/tests/test_remove_unused_imports.py`.
-- Notes: Confidence high. The issue's first comment has a suggested patch. Upstream
-  PR Instagram/LibCST#1482 (by another author, open) handles `append`/`extend` only and
-  deliberately leaves out `.remove()`; this item includes `.remove()`.
-
 <!-- The bugs below were all reproduced on libcst 1.9.0 (= upstream main apart from CI
      changes) with CPython 3.14 on 2026-12-11, unless the item says otherwise. -->
 
@@ -1063,6 +1038,32 @@ Next free ID: **B-095**
   real code; low priority. The t-string tests need B-004 on `main`.
 
 ## Done
+
+### B-006 · GatherExportsVisitor ignores `__all__.append()`, `.extend()` and `.remove()`
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#1481
+- Depends on: B-003
+- Context: `GatherExportsVisitor` (`libcst/codemod/visitors/_gather_exports.py`) reads
+  `__all__` assignments, annotated assignments and `+=`, but has no `visit_Call`, so
+  the method calls that the typing spec lists as supported `__all__` idioms are
+  ignored. As a result `RemoveUnusedImportsCommand` deletes an import that is only
+  exported through `.append()`:
+  `'from pkg.core import helper\n\n__all__ = []\n__all__.append("helper")\n'` loses
+  its import.
+- Acceptance:
+  - `__all__ = []` + `__all__.append("a")` → `explicit_exported_objects == {"a"}`.
+  - `__all__ = []` + `__all__.extend(["a"])` (and a tuple) → `{"a"}`.
+  - `__all__ = ["a", "b"]` + `__all__.remove("a")` → `{"b"}`. (The issue body says
+    `['a']`; that is a typo, corrected in the issue's first comment.)
+  - Dynamic arguments such as `__all__.extend(sub.__all__)` are ignored, as are calls on
+    other names (`other.append("x")`).
+  - `RemoveUnusedImportsCommand` keeps the import in the example above.
+  - Tests in `libcst/codemod/visitors/tests/test_gather_exports.py` and
+    `libcst/codemod/commands/tests/test_remove_unused_imports.py`.
+- Notes: Confidence high. The issue's first comment has a suggested patch. Upstream
+  PR Instagram/LibCST#1482 (by another author, open) handles `append`/`extend` only and
+  deliberately leaves out `.remove()`; this item includes `.remove()`.
+- Branch: agent/B-006-gather-exports-list-methods
 
 ### B-009 · `TypeError` from `super()` in `Lambda` when a keyword is followed by `(lambda …)`
 - Type: upstream-fix
