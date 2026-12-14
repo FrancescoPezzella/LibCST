@@ -228,6 +228,38 @@ class TestGatherExportsVisitor(UnitTest):
         gatherer = self.gather_exports(code)
         self.assertEqual(gatherer.explicit_exported_objects, {"bar"})
 
+    def test_gather_exports_remove_keeps_repeated_append(self) -> None:
+        code = """
+            from foo import bar
+            from biz import baz
+
+            __all__ = []
+            for _ in range(2):
+                __all__.append("bar")
+            if True:
+                __all__.extend(["baz"])
+            __all__.remove("bar")
+            __all__.remove("baz")
+        """
+
+        gatherer = self.gather_exports(code)
+        self.assertEqual(gatherer.explicit_exported_objects, {"bar", "baz"})
+
+    def test_gather_exports_remove_keeps_append_in_comprehension(self) -> None:
+        code = """
+            from foo import bar
+            from biz import baz
+
+            __all__ = []
+            [__all__.append("bar") for _ in range(2)]
+            list(map(lambda _: __all__.append("baz"), range(2)))
+            __all__.remove("bar")
+            __all__.remove("baz")
+        """
+
+        gatherer = self.gather_exports(code)
+        self.assertEqual(gatherer.explicit_exported_objects, {"bar", "baz"})
+
     def test_gather_exports_ignore_conditional_remove(self) -> None:
         code = """
             import sys

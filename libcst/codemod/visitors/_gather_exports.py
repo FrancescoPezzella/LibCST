@@ -11,6 +11,9 @@ from libcst.codemod._context import CodemodContext
 from libcst.codemod._visitor import ContextAwareVisitor
 from libcst.helpers import get_full_name_for_node
 
+# Nodes whose body may run more than once or not at all.
+_REPEATABLE_NODES = (cst.BaseCompoundStatement, cst.Lambda, cst.BaseComp)
+
 
 class GatherExportsVisitor(ContextAwareVisitor):
     """
@@ -52,6 +55,21 @@ class GatherExportsVisitor(ContextAwareVisitor):
         # Calls that are a whole statement directly in the module body. Only
         # those run unconditionally, so only those may remove an export.
         self._module_level_calls: Set[cst.Call] = set()
+        # Names added inside code that may run more than once (loops, branches,
+        # functions, lambdas, comprehensions). Their count is unknown, so
+        # `__all__.remove()` never drops them.
+        self._repeatable_depth: int = 0
+        self._repeatable_exports: Set[str] = set()
+
+    def on_visit(self, node: cst.CSTNode) -> bool:
+        if isinstance(node, _REPEATABLE_NODES):
+            self._repeatable_depth += 1
+        return super().on_visit(node)
+
+    def on_leave(self, original_node: cst.CSTNode) -> None:
+        super().on_leave(original_node)
+        if isinstance(original_node, _REPEATABLE_NODES):
+            self._repeatable_depth -= 1
 
     def visit_Module(self, node: cst.Module) -> bool:
         for stmt in node.body:
@@ -192,8 +210,12 @@ class GatherExportsVisitor(ContextAwareVisitor):
     def _add_export(self, name: str) -> None:
         self.explicit_exported_objects.add(name)
         self._export_counts[name] = self._export_counts.get(name, 0) + 1
+        if self._repeatable_depth:
+            self._repeatable_exports.add(name)
 
     def _remove_export(self, name: str) -> None:
+        if name in self._repeatable_exports:
+            return
         count = self._export_counts.get(name, 0) - 1
         if count > 0:
             self._export_counts[name] = count
