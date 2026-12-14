@@ -999,6 +999,10 @@ class ScopeVisitor(cst.CSTVisitor):
         self.scope.record_assignment(node.name.value, node)
         self.provider.set_metadata(node.name, self.scope)
 
+        # Decorators are evaluated first, outside the type parameters' scope.
+        for decorator in node.decorators:
+            decorator.visit(self)
+
         with ExitStack() as stack:
             if node.type_parameters:
                 stack.enter_context(self._new_scope(AnnotationScope, node, None))
@@ -1013,10 +1017,6 @@ class ScopeVisitor(cst.CSTVisitor):
             returns = node.returns
             if returns:
                 returns.visit(self)
-
-        # Decorators are evaluated outside the type parameters' scope.
-        for decorator in node.decorators:
-            decorator.visit(self)
 
         return False
 

@@ -2378,6 +2378,23 @@ class ScopeProviderTest(UnitTest):
         self.assertIsInstance(scope, GlobalScope)
         self.assertEqual(referents, {t_assign})
 
+    def test_function_decorator_does_not_see_later_walrus(self) -> None:
+        # Decorators are evaluated before defaults and annotations, so they must
+        # not see walrus assignments made there.
+        for code in (
+            "@show(marker)\ndef f() -> (marker := int): ...\n",
+            "@show(marker)\ndef f[T](x=(marker := 1)) -> T: ...\n",
+        ):
+            with self.subTest(code=code):
+                m, scopes = get_scope_metadata_provider(code)
+                f = ensure_type(m.body[0], cst.FunctionDef)
+                decorator_arg = (
+                    ensure_type(f.decorators[0].decorator, cst.Call).args[0].value
+                )
+                scope, referents = self._get_access_referents(scopes, decorator_arg)
+                self.assertIsInstance(scope, GlobalScope)
+                self.assertEqual(referents, set())
+
     def test_type_alias_lambda_default_scope(self) -> None:
         m, scopes = get_scope_metadata_provider(
             """
