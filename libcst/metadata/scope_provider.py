@@ -1010,11 +1010,13 @@ class ScopeVisitor(cst.CSTVisitor):
                 node.params.visit(self)
                 node.body.visit(self)
 
-            for decorator in node.decorators:
-                decorator.visit(self)
             returns = node.returns
             if returns:
                 returns.visit(self)
+
+        # Decorators are evaluated outside the type parameters' scope.
+        for decorator in node.decorators:
+            decorator.visit(self)
 
         return False
 
@@ -1027,10 +1029,22 @@ class ScopeVisitor(cst.CSTVisitor):
     def visit_Param(self, node: cst.Param) -> bool | None:
         self.scope.record_assignment(node.name.value, node)
         self.provider.set_metadata(node.name, self.scope)
-        with self._switch_scope(self.scope.parent):
-            for field in [node.default, node.annotation]:
-                if field:
-                    field.visit(self)
+        parent = self.scope.parent
+        default_scope = parent
+        if (
+            isinstance(parent, AnnotationScope)
+            and isinstance(self.scope, LocalScope)
+            and parent.node is self.scope.node
+        ):
+            # Defaults of a generic function are evaluated outside the type
+            # parameters' scope; only annotations can see the type parameters.
+            default_scope = parent.parent
+        if node.default:
+            with self._switch_scope(default_scope):
+                node.default.visit(self)
+        if node.annotation:
+            with self._switch_scope(parent):
+                node.annotation.visit(self)
 
         return False
 
