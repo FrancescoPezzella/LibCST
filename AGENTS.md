@@ -224,8 +224,8 @@ in `.claude/agents/`:
 | `implementer` | Implements one *Ready* backlog item on its own branch, test first. |
 | `reviewer` | Read-only review of the implementer's diff before a PR is opened. |
 
-The prompts of scheduled tasks only point to these files. Put new or changed rules
-here, not in a prompt: a copy in a prompt goes stale.
+The prompts of scheduled tasks only point to this file and the role files. Put new or
+changed rules in those files, not in a prompt: a copy in a prompt goes stale.
 
 ### One implementation run
 
