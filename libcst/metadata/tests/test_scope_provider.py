@@ -2246,3 +2246,152 @@ class ScopeProviderTest(UnitTest):
         f_scope = scopes[inner_in_func_body]
         self.assertIn(inner_in_func_body.value, f_scope.accesses)
         self.assertEqual(list(f_scope.accesses)[0].referents, set())
+
+    def _get_access_referents(
+        self, scopes: Mapping[cst.CSTNode, Scope], node: cst.CSTNode
+    ) -> tuple[Scope, set[cst.CSTNode]]:
+        scope = scopes[node]
+        accesses = [
+            access
+            for access in scope.accesses[ensure_type(node, cst.Name).value]
+            if access.node is node
+        ]
+        self.assertEqual(len(accesses), 1)
+        return scope, {
+            ensure_type(referent, Assignment).node for referent in accesses[0].referents
+        }
+
+    def test_generic_function_decorator_and_default_scope(self) -> None:
+        m, scopes = get_scope_metadata_provider(
+            """
+            T = 1
+
+            @decorator(T)
+            def f[T](x: T, y=T) -> T: ...
+            """
+        )
+        t_assign = (
+            ensure_type(
+                ensure_type(m.body[0], cst.SimpleStatementLine).body[0], cst.Assign
+            )
+            .targets[0]
+            .target
+        )
+        f = ensure_type(m.body[1], cst.FunctionDef)
+        assert f.type_parameters
+        type_var = f.type_parameters.params[0].param
+
+        decorator_arg = ensure_type(f.decorators[0].decorator, cst.Call).args[0].value
+        scope, referents = self._get_access_referents(scopes, decorator_arg)
+        self.assertIsInstance(scope, GlobalScope)
+        self.assertEqual(referents, {t_assign})
+
+        default = f.params.params[1].default
+        assert default
+        scope, referents = self._get_access_referents(scopes, default)
+        self.assertIsInstance(scope, GlobalScope)
+        self.assertEqual(referents, {t_assign})
+
+        annotation = f.params.params[0].annotation
+        assert annotation
+        scope, referents = self._get_access_referents(scopes, annotation.annotation)
+        self.assertIsInstance(scope, AnnotationScope)
+        self.assertEqual(referents, {type_var})
+
+        assert f.returns
+        scope, referents = self._get_access_referents(scopes, f.returns.annotation)
+        self.assertIsInstance(scope, AnnotationScope)
+        self.assertEqual(referents, {type_var})
+
+    def test_generic_function_kwonly_default_scope(self) -> None:
+        m, scopes = get_scope_metadata_provider(
+            """
+            T = 1
+
+            def f[T](*, y=T): ...
+            """
+        )
+        t_assign = (
+            ensure_type(
+                ensure_type(m.body[0], cst.SimpleStatementLine).body[0], cst.Assign
+            )
+            .targets[0]
+            .target
+        )
+        f = ensure_type(m.body[1], cst.FunctionDef)
+        default = f.params.kwonly_params[0].default
+        assert default
+        scope, referents = self._get_access_referents(scopes, default)
+        self.assertIsInstance(scope, GlobalScope)
+        self.assertEqual(referents, {t_assign})
+
+    def test_generic_method_default_scope(self) -> None:
+        m, scopes = get_scope_metadata_provider(
+            """
+            class C:
+                T = 1
+
+                def f[T](self, y=T) -> T: ...
+            """
+        )
+        cls = ensure_type(m.body[0], cst.ClassDef)
+        t_assign = (
+            ensure_type(
+                ensure_type(cls.body.body[0], cst.SimpleStatementLine).body[0],
+                cst.Assign,
+            )
+            .targets[0]
+            .target
+        )
+        f = ensure_type(cls.body.body[1], cst.FunctionDef)
+        assert f.type_parameters
+        default = f.params.params[1].default
+        assert default
+        scope, referents = self._get_access_referents(scopes, default)
+        self.assertIsInstance(scope, ClassScope)
+        self.assertEqual(referents, {t_assign})
+
+        assert f.returns
+        scope, referents = self._get_access_referents(scopes, f.returns.annotation)
+        self.assertIsInstance(scope, AnnotationScope)
+        self.assertEqual(referents, {f.type_parameters.params[0].param})
+
+    def test_generic_class_decorator_scope(self) -> None:
+        m, scopes = get_scope_metadata_provider(
+            """
+            T = 1
+
+            @dec(T)
+            class C[T]: ...
+            """
+        )
+        t_assign = (
+            ensure_type(
+                ensure_type(m.body[0], cst.SimpleStatementLine).body[0], cst.Assign
+            )
+            .targets[0]
+            .target
+        )
+        cls = ensure_type(m.body[1], cst.ClassDef)
+        decorator_arg = ensure_type(cls.decorators[0].decorator, cst.Call).args[0].value
+        scope, referents = self._get_access_referents(scopes, decorator_arg)
+        self.assertIsInstance(scope, GlobalScope)
+        self.assertEqual(referents, {t_assign})
+
+    def test_type_alias_lambda_default_scope(self) -> None:
+        m, scopes = get_scope_metadata_provider(
+            """
+            T = 1
+
+            type A[T] = lambda x=T: x
+            """
+        )
+        alias = ensure_type(
+            ensure_type(m.body[1], cst.SimpleStatementLine).body[0], cst.TypeAlias
+        )
+        assert alias.type_parameters
+        default = ensure_type(alias.value, cst.Lambda).params.params[0].default
+        assert default
+        scope, referents = self._get_access_referents(scopes, default)
+        self.assertIsInstance(scope, AnnotationScope)
+        self.assertEqual(referents, {alias.type_parameters.params[0].param})
