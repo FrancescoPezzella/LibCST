@@ -26,31 +26,6 @@ Next free ID: **B-095**
 
 ## Ready
 
-### B-005 · ScopeProvider puts decorators and defaults of a generic function in the type parameters' scope
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#1505
-- Depends on: B-003
-- Context: Python evaluates the decorators and parameter defaults of a generic function
-  (PEP 695) outside the scope of its type parameters; only the annotations see them.
-  `ScopeProvider` puts them in the `AnnotationScope`. In
-  `T = 1\n\n@decorator(T)\ndef f[T](x: T, y=T) -> T: ...\n`, the `T` in `@decorator(T)`
-  and in `y=T` resolve to the type parameter instead of the module-level `T`
-  (`f.__defaults__ == (1,)` at runtime). A rename based on these scopes changes
-  behaviour. The issue has a full reproduction script.
-- Acceptance:
-  - In the example above, the `T` in the decorator and in the default are in the
-    `GlobalScope` and bound by the module-level assignment.
-  - `x: T` and `-> T` stay in the `AnnotationScope`, bound by the `TypeVar`.
-  - A generic method's defaults resolve in the class scope.
-  - A regression test for decorators of a generic class (`@dec(T) class C[T]: ...`),
-    even if that case already works.
-  - The default of a lambda inside a type alias (`type A[T] = lambda x=T: x`) keeps its
-    current scope: there it really is evaluated in the annotation scope.
-  - Tests in `libcst/metadata/tests/test_scope_provider.py`.
-- Notes: Confidence high. Upstream PR Instagram/LibCST#1507 (by another author, open)
-  is a possible reference: it visits decorators before entering the annotation scope
-  (as `visit_ClassDef` already does) and visits defaults in the enclosing scope.
-
 ### B-006 · GatherExportsVisitor ignores `__all__.append()`, `.extend()` and `.remove()`
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#1481
@@ -1115,6 +1090,32 @@ Next free ID: **B-095**
   real code; low priority. The t-string tests need B-004 on `main`.
 
 ## Done
+
+### B-005 · ScopeProvider puts decorators and defaults of a generic function in the type parameters' scope
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#1505
+- Depends on: B-003
+- Context: Python evaluates the decorators and parameter defaults of a generic function
+  (PEP 695) outside the scope of its type parameters; only the annotations see them.
+  `ScopeProvider` puts them in the `AnnotationScope`. In
+  `T = 1\n\n@decorator(T)\ndef f[T](x: T, y=T) -> T: ...\n`, the `T` in `@decorator(T)`
+  and in `y=T` resolve to the type parameter instead of the module-level `T`
+  (`f.__defaults__ == (1,)` at runtime). A rename based on these scopes changes
+  behaviour. The issue has a full reproduction script.
+- Acceptance:
+  - In the example above, the `T` in the decorator and in the default are in the
+    `GlobalScope` and bound by the module-level assignment.
+  - `x: T` and `-> T` stay in the `AnnotationScope`, bound by the `TypeVar`.
+  - A generic method's defaults resolve in the class scope.
+  - A regression test for decorators of a generic class (`@dec(T) class C[T]: ...`),
+    even if that case already works.
+  - The default of a lambda inside a type alias (`type A[T] = lambda x=T: x`) keeps its
+    current scope: there it really is evaluated in the annotation scope.
+  - Tests in `libcst/metadata/tests/test_scope_provider.py`.
+- Notes: Confidence high. Upstream PR Instagram/LibCST#1507 (by another author, open)
+  is a possible reference: it visits decorators before entering the annotation scope
+  (as `visit_ClassDef` already does) and visits defaults in the enclosing scope.
+- Branch: agent/B-005-generic-func-scope
 
 ### B-004 · Implicit concatenation of t-strings raises CSTLogicError
 - Type: upstream-fix
