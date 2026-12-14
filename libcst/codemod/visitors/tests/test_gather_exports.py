@@ -148,3 +148,74 @@ class TestGatherExportsVisitor(UnitTest):
 
         gatherer = self.gather_exports(code)
         self.assertEqual(gatherer.explicit_exported_objects, {"bar", "baz"})
+
+    def test_gather_exports_append(self) -> None:
+        code = """
+            from foo import bar
+
+            __all__ = []
+            __all__.append("bar")
+        """
+
+        gatherer = self.gather_exports(code)
+        self.assertEqual(gatherer.explicit_exported_objects, {"bar"})
+
+    def test_gather_exports_extend_list(self) -> None:
+        code = """
+            from foo import bar
+
+            __all__ = []
+            __all__.extend(["bar"])
+        """
+
+        gatherer = self.gather_exports(code)
+        self.assertEqual(gatherer.explicit_exported_objects, {"bar"})
+
+    def test_gather_exports_extend_tuple(self) -> None:
+        code = """
+            from foo import bar
+
+            __all__ = []
+            __all__.extend(("bar",))
+        """
+
+        gatherer = self.gather_exports(code)
+        self.assertEqual(gatherer.explicit_exported_objects, {"bar"})
+
+    def test_gather_exports_remove(self) -> None:
+        code = """
+            from foo import bar
+            from biz import baz
+
+            __all__ = ["bar", "baz"]
+            __all__.remove("bar")
+        """
+
+        gatherer = self.gather_exports(code)
+        self.assertEqual(gatherer.explicit_exported_objects, {"baz"})
+
+    def test_gather_exports_ignore_dynamic_extend(self) -> None:
+        code = """
+            from foo import bar
+            import sub
+
+            __all__ = ["bar"]
+            __all__.extend(sub.__all__)
+        """
+
+        gatherer = self.gather_exports(code)
+        self.assertEqual(gatherer.explicit_exported_objects, {"bar"})
+
+    def test_gather_exports_ignore_other_names(self) -> None:
+        code = """
+            from foo import bar
+
+            __all__ = ["bar"]
+            other = []
+            other.append("x")
+            other.extend(["y"])
+            other.remove("bar")
+        """
+
+        gatherer = self.gather_exports(code)
+        self.assertEqual(gatherer.explicit_exported_objects, {"bar"})
