@@ -36,8 +36,9 @@ Skip:
 - Issues with an open upstream PR that already fixes them. Check the issue's timeline
   or comments for linked PRs.
 - Issues that are already fixed: reproduce on the fork's current `main` when the issue
-  has a reproduction. If it no longer fails, skip it, or propose closing it as a note
-  only.
+  has a reproduction (in a fresh environment, first do "Cloud / fresh environment
+  setup" in `AGENTS.md`). If it no longer fails, skip it, or propose closing it as a
+  note only.
 - Security reports.
 
 ## Output
@@ -53,13 +54,17 @@ Skip:
    reproduction if you have one) and
    testable *Acceptance* criteria. Add your confidence (high/medium/low) that an agent
    can finish it in one run, and why.
-3. Never move items to *Ready*. Never edit or reorder existing items.
+3. Never move items to *Ready* or *Rejected*. Never edit or reorder existing items.
 4. Push. If you used an existing triage PR, add a comment to it listing the new
    proposals. Otherwise open a PR against the fork, following the "Fork-specific rules" in
    `AGENTS.md`, titled `[triage] Backlog proposals <YYYY-MM-DD>`. List the proposals
    in the body, with upstream references in backticks, because a proposal does not
    solve the issue yet (see "Mention the upstream issue once" in `AGENTS.md`).
 5. If nothing is worth proposing, do not open a PR. Report that instead.
+
+End every run with a short report: the commit author used, how many open upstream
+issues you checked, which you proposed (with IDs), which you skipped and why
+(briefly), and the PR link.
 
 ## Never merge
 
