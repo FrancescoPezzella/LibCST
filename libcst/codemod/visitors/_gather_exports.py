@@ -3,7 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
-from typing import Set
+from typing import Dict, Set
 
 import libcst as cst
 import libcst.matchers as m
@@ -46,6 +46,22 @@ class GatherExportsVisitor(ContextAwareVisitor):
         # Internal bookkeeping
         self._is_assigned_export: Set[cst.Tuple | cst.List | cst.Set] = set()
         self._in_assigned_export: Set[cst.Tuple | cst.List | cst.Set] = set()
+        # How often each name was added, so `__all__.remove()` only drops a name
+        # once its last occurrence is removed.
+        self._export_counts: Dict[str, int] = {}
+        # Calls that are a whole statement directly in the module body. Only
+        # those run unconditionally, so only those may remove an export.
+        self._module_level_calls: Set[cst.Call] = set()
+
+    def visit_Module(self, node: cst.Module) -> bool:
+        for stmt in node.body:
+            if isinstance(stmt, cst.SimpleStatementLine):
+                for small_stmt in stmt.body:
+                    if isinstance(small_stmt, cst.Expr) and isinstance(
+                        small_stmt.value, cst.Call
+                    ):
+                        self._module_level_calls.add(small_stmt.value)
+        return True
 
     def visit_AnnAssign(self, node: cst.AnnAssign) -> bool:
         value = node.value
@@ -120,9 +136,9 @@ class GatherExportsVisitor(ContextAwareVisitor):
             name = value.evaluated_value
             if isinstance(name, str):
                 if method == "append":
-                    self.explicit_exported_objects.add(name)
-                else:
-                    self.explicit_exported_objects.discard(name)
+                    self._add_export(name)
+                elif node in self._module_level_calls:
+                    self._remove_export(name)
             return False
         return True
 
@@ -171,4 +187,16 @@ class GatherExportsVisitor(ContextAwareVisitor):
             name = node.evaluated_value
             if not isinstance(name, str):
                 return
-            self.explicit_exported_objects.add(name)
+            self._add_export(name)
+
+    def _add_export(self, name: str) -> None:
+        self.explicit_exported_objects.add(name)
+        self._export_counts[name] = self._export_counts.get(name, 0) + 1
+
+    def _remove_export(self, name: str) -> None:
+        count = self._export_counts.get(name, 0) - 1
+        if count > 0:
+            self._export_counts[name] = count
+        else:
+            self._export_counts.pop(name, None)
+            self.explicit_exported_objects.discard(name)
