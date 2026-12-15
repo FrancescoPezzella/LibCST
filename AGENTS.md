@@ -375,13 +375,16 @@ than 10 stars. Ask for a review yourself:
 the Gemini API. Its comments are posted by `github-actions[bot]`; the review comment
 starts with "PR Reviewer Guide".
 
-- It reviews **automatically** when a PR is opened, reopened or marked ready for review.
-  It does not review again after a push.
+- It reviews **automatically** when a PR is opened, reopened or marked ready for review,
+  except drafts, PRs opened by a bot and PRs from other forks. It does not review again
+  after a push.
 - **Agents never post PR-Agent commands** (`/review`, `/ask`, `/describe`, …). The free
   tier allows only a few requests a day, and the owner keeps them for their own
   questions. The workflow only reacts to commands from the repository owner.
-- If the PR-Agent job failed (for example because the daily quota was reached), do not
-  retry it. Mention it in the run report.
+- If there is no PR-Agent comment, check the job's result:
+  `gh pr checks <n> --repo FrancescoPezzella/LibCST` (the check is called `PR-Agent`).
+  If it failed (for example because the daily quota was reached or the image could not
+  be pulled), do not retry it. Mention it in the run report.
 
 #### Handling the comments
 

@@ -4,9 +4,11 @@ name: PR-Agent
 # using the free tier of the Gemini API. Settings for the review itself are in
 # .pr_agent.toml at the repository root.
 #
-# - New, reopened and ready-for-review PRs get an automatic review.
-# - The repository owner can run commands such as /review or /ask "..." in a PR comment.
-#   Comments from anyone else are ignored, so others cannot use up the API quota.
+# - New, reopened and ready-for-review PRs get an automatic review, unless they are
+#   drafts, were opened by a bot, or come from another fork (no secrets there).
+# - The repository owner can run commands such as /review or /ask "..." in a comment on
+#   any PR, also one from another fork: the owner decides that. Comments from anyone
+#   else are ignored, so others cannot use up the API quota.
 
 on:
   pull_request:
@@ -43,7 +45,7 @@ jobs:
         uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # Set here and not only in .pr_agent.toml, which PR-Agent reads from the
           # default branch: this way a PR that changes the file still uses Gemini.
           config.model: "gemini/gemini-3.8-flash"
