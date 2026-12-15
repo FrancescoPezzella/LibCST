@@ -24,7 +24,7 @@ jobs:
   pr_agent:
     name: PR-Agent
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     if: >-
       github.event.sender.type != 'Bot' && (
         (github.event_name == 'pull_request'
@@ -50,6 +50,8 @@ jobs:
           # default branch: this way a PR that changes the file still uses Gemini.
           config.model: "gemini/gemini-3.8-flash"
           config.fallback_models: '[]'
+          # Gemini on the free tier can take longer than the default 120 seconds.
+          config.ai_timeout: "300"
           # Review only. /describe would overwrite the PR body the agents write.
           github_action_config.auto_review: "true"
           github_action_config.auto_describe: "false"
