@@ -47,6 +47,21 @@ class TryTest(CSTNodeTest):
                 "code": "try: pass\nexcept Exception: pass\n",
                 "parser": parse_statement,
             },
+            # Try/except with a class and whitespace before the colon
+            {
+                "node": cst.Try(
+                    cst.SimpleStatementSuite((cst.Pass(),)),
+                    handlers=(
+                        cst.ExceptHandler(
+                            cst.SimpleStatementSuite((cst.Pass(),)),
+                            type=cst.Name("Exception"),
+                            whitespace_before_colon=cst.SimpleWhitespace(" "),
+                        ),
+                    ),
+                ),
+                "code": "try: pass\nexcept Exception : pass\n",
+                "parser": parse_statement,
+            },
             # Try/except with a named class
             {
                 "node": cst.Try(
@@ -467,6 +482,21 @@ class TryStarTest(CSTNodeTest):
                     ),
                 ),
                 "code": "try: pass\nexcept* Exception: pass\n",
+                "parser": native_parse_statement,
+            },
+            # Try/except with a class and whitespace before the colon
+            {
+                "node": cst.TryStar(
+                    cst.SimpleStatementSuite((cst.Pass(),)),
+                    handlers=(
+                        cst.ExceptStarHandler(
+                            cst.SimpleStatementSuite((cst.Pass(),)),
+                            type=cst.Name("Exception"),
+                            whitespace_before_colon=cst.SimpleWhitespace(" "),
+                        ),
+                    ),
+                ),
+                "code": "try: pass\nexcept* Exception : pass\n",
                 "parser": native_parse_statement,
             },
             # Try/except with a named class

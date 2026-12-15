@@ -89,5 +89,12 @@ else:
 
 try:
     pass
+except lol  :
+    pass
+except (lol, LOL)  :
+    pass
+
+try:
+    pass
 except* something, somethingelse:
     pass

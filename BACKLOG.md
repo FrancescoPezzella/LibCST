@@ -54,17 +54,6 @@ Next free ID: **B-095**
 <!-- The bugs below were all reproduced on libcst 1.9.0 (= upstream main apart from CI
      changes) with CPython 3.14 on 2026-12-11, unless the item says otherwise. -->
 
-### B-008 · Whitespace before `:` is dropped in `except` handlers without `as`
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#1457
-- Depends on: B-003
-- Context: Round-trip failure. `parse_module("try: pass\nexcept A :\n pass\n").code`
-  returns `"try: pass\nexcept A:\n pass\n"`; the same for `except* A :`. With `as e :`
-  the space is kept.
-- Acceptance: both inputs round-trip exactly; tests in `libcst/_nodes/tests/test_try.py`
-  and a native fixture.
-- Notes: Confidence high. Upstream PR Instagram/LibCST#1473 (other author, open).
-
 ### B-009 · `TypeError` from `super()` in `Lambda` when a keyword is followed by `(lambda …)`
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#1061, Instagram/LibCST#1448, Instagram/LibCST#952 (part)
@@ -1090,6 +1079,18 @@ Next free ID: **B-095**
   real code; low priority. The t-string tests need B-004 on `main`.
 
 ## Done
+
+### B-008 · Whitespace before `:` is dropped in `except` handlers without `as`
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#1457
+- Depends on: B-003
+- Context: Round-trip failure. `parse_module("try: pass\nexcept A :\n pass\n").code`
+  returns `"try: pass\nexcept A:\n pass\n"`; the same for `except* A :`. With `as e :`
+  the space is kept.
+- Acceptance: both inputs round-trip exactly; tests in `libcst/_nodes/tests/test_try.py`
+  and a native fixture.
+- Notes: Confidence high. Upstream PR Instagram/LibCST#1473 (other author, open).
+- Branch: agent/B-008-except-whitespace-before-colon
 
 ### B-005 · ScopeProvider puts decorators and defaults of a generic function in the type parameters' scope
 - Type: upstream-fix

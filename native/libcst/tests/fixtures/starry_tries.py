@@ -25,6 +25,13 @@ finally  :
 
 try:
     pass
+except *  lol  :
+    pass
+except* lol, LOL  :
+    pass
+
+try:
+    pass
 except*f:
     pass
 finally:
