@@ -381,8 +381,10 @@ starts with "PR Reviewer Guide".
 - **Agents never post PR-Agent commands** (`/review`, `/ask`, `/describe`, …). The free
   tier allows only a few requests a day, and the owner keeps them for their own
   questions. The workflow only reacts to commands from the repository owner.
-- If there is no PR-Agent comment, check the job's result:
-  `gh pr checks <n> --repo FrancescoPezzella/LibCST` (the check is called `PR-Agent`).
+- If there is no PR-Agent comment, check the result of its run. `gh pr checks` does not
+  help here: it only shows checks of the latest commit, and PR-Agent does not run again
+  after a push. Use
+  `gh run list --workflow pr_agent.yml --branch <head-branch> --event pull_request --repo FrancescoPezzella/LibCST`.
   If it failed (for example because the daily quota was reached or the image could not
   be pulled), do not retry it. Mention it in the run report.
 
