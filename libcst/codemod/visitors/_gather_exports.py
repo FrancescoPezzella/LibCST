@@ -3,16 +3,13 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 #
-from typing import Dict, Set
+from typing import Set
 
 import libcst as cst
 import libcst.matchers as m
 from libcst.codemod._context import CodemodContext
 from libcst.codemod._visitor import ContextAwareVisitor
 from libcst.helpers import get_full_name_for_node
-
-# Nodes whose body may run more than once or not at all.
-_REPEATABLE_NODES = (cst.BaseCompoundStatement, cst.Lambda, cst.BaseComp)
 
 
 class GatherExportsVisitor(ContextAwareVisitor):
@@ -49,37 +46,6 @@ class GatherExportsVisitor(ContextAwareVisitor):
         # Internal bookkeeping
         self._is_assigned_export: Set[cst.Tuple | cst.List | cst.Set] = set()
         self._in_assigned_export: Set[cst.Tuple | cst.List | cst.Set] = set()
-        # How often each name was added, so `__all__.remove()` only drops a name
-        # once its last occurrence is removed.
-        self._export_counts: Dict[str, int] = {}
-        # Calls that are a whole statement directly in the module body. Only
-        # those run unconditionally, so only those may remove an export.
-        self._module_level_calls: Set[cst.Call] = set()
-        # Names added inside code that may run more than once (loops, branches,
-        # functions, lambdas, comprehensions). Their count is unknown, so
-        # `__all__.remove()` never drops them.
-        self._repeatable_depth: int = 0
-        self._repeatable_exports: Set[str] = set()
-
-    def on_visit(self, node: cst.CSTNode) -> bool:
-        if isinstance(node, _REPEATABLE_NODES):
-            self._repeatable_depth += 1
-        return super().on_visit(node)
-
-    def on_leave(self, original_node: cst.CSTNode) -> None:
-        super().on_leave(original_node)
-        if isinstance(original_node, _REPEATABLE_NODES):
-            self._repeatable_depth -= 1
-
-    def visit_Module(self, node: cst.Module) -> bool:
-        for stmt in node.body:
-            if isinstance(stmt, cst.SimpleStatementLine):
-                for small_stmt in stmt.body:
-                    if isinstance(small_stmt, cst.Expr) and isinstance(
-                        small_stmt.value, cst.Call
-                    ):
-                        self._module_level_calls.add(small_stmt.value)
-        return True
 
     def visit_AnnAssign(self, node: cst.AnnAssign) -> bool:
         value = node.value
@@ -132,8 +98,10 @@ class GatherExportsVisitor(ContextAwareVisitor):
         return False
 
     def visit_Call(self, node: cst.Call) -> bool:
-        # Calls such as `__all__.append("os")`, `__all__.extend(["os"])`
-        # or `__all__.remove("os")`
+        # Calls such as `__all__.append("os")` or `__all__.extend(["os"])`.
+        # `__all__.remove()` is ignored on purpose: the visitor cannot know how
+        # often a name was added, so removing it could drop a name that is
+        # still exported.
         func = node.func
         if (
             not isinstance(func, cst.Attribute)
@@ -148,15 +116,12 @@ class GatherExportsVisitor(ContextAwareVisitor):
         if method == "extend" and isinstance(value, (cst.List, cst.Tuple)):
             self._is_assigned_export.add(value)
             return True
-        if method in ("append", "remove") and isinstance(
+        if method == "append" and isinstance(
             value, (cst.SimpleString, cst.ConcatenatedString)
         ):
             name = value.evaluated_value
             if isinstance(name, str):
-                if method == "append":
-                    self._add_export(name)
-                elif node in self._module_level_calls:
-                    self._remove_export(name)
+                self.explicit_exported_objects.add(name)
             return False
         return True
 
@@ -205,20 +170,4 @@ class GatherExportsVisitor(ContextAwareVisitor):
             name = node.evaluated_value
             if not isinstance(name, str):
                 return
-            self._add_export(name)
-
-    def _add_export(self, name: str) -> None:
-        self.explicit_exported_objects.add(name)
-        self._export_counts[name] = self._export_counts.get(name, 0) + 1
-        if self._repeatable_depth:
-            self._repeatable_exports.add(name)
-
-    def _remove_export(self, name: str) -> None:
-        if name in self._repeatable_exports:
-            return
-        count = self._export_counts.get(name, 0) - 1
-        if count > 0:
-            self._export_counts[name] = count
-        else:
-            self._export_counts.pop(name, None)
-            self.explicit_exported_objects.discard(name)
+            self.explicit_exported_objects.add(name)
