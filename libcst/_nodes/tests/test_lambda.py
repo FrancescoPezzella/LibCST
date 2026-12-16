@@ -1009,3 +1009,13 @@ class LambdaParserTest(CSTNodeTest):
         self, node: cst.CSTNode, code: str, position: CodeRange | None = None
     ) -> None:
         self.validate_node(node, code, _parse_expression_force_38, position)
+
+    @data_provider(
+        (
+            ("() if 0 else(lambda:())\n",),
+            ("_ if _ else(lambda:_)\n",),
+            ("def _(): return(lambda:_)\n",),
+        )
+    )
+    def test_parenthesized_lambda_after_keyword(self, code: str) -> None:
+        self.assertEqual(cst.parse_module(code).code, code)
