@@ -97,6 +97,34 @@ class GatherExportsVisitor(ContextAwareVisitor):
                         return True
         return False
 
+    def visit_Call(self, node: cst.Call) -> bool:
+        # Calls such as `__all__.append("os")` or `__all__.extend(["os"])`.
+        # `__all__.remove()` is ignored on purpose: the visitor cannot know how
+        # often a name was added, so removing it could drop a name that is
+        # still exported.
+        func = node.func
+        if (
+            not isinstance(func, cst.Attribute)
+            or not m.matches(func.value, m.Name("__all__"))
+            or len(node.args) != 1
+            or node.args[0].keyword is not None
+            or node.args[0].star
+        ):
+            return True
+        method = func.attr.value
+        value = node.args[0].value
+        if method == "extend" and isinstance(value, (cst.List, cst.Tuple)):
+            self._is_assigned_export.add(value)
+            return True
+        if method == "append" and isinstance(
+            value, (cst.SimpleString, cst.ConcatenatedString)
+        ):
+            name = value.evaluated_value
+            if isinstance(name, str):
+                self.explicit_exported_objects.add(name)
+            return False
+        return True
+
     def visit_List(self, node: cst.List) -> bool:
         if node in self._is_assigned_export:
             self._in_assigned_export.add(node)

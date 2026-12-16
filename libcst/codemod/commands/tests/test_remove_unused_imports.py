@@ -130,3 +130,12 @@ class RemoveUnusedImportsCommandTest(CodemodTest):
             )
         """
         self.assertCodemod(before, after)
+
+    def test_keep_import_exported_by_all_append(self) -> None:
+        before = """
+            from pkg.core import helper
+
+            __all__ = []
+            __all__.append("helper")
+        """
+        self.assertCodemod(before, before)
