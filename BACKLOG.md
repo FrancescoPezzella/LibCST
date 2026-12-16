@@ -54,22 +54,6 @@ Next free ID: **B-095**
 <!-- The bugs below were all reproduced on libcst 1.9.0 (= upstream main apart from CI
      changes) with CPython 3.14 on 2026-12-11, unless the item says otherwise. -->
 
-### B-009 · `TypeError` from `super()` in `Lambda` when a keyword is followed by `(lambda …)`
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#1061, Instagram/LibCST#1448, Instagram/LibCST#952 (part)
-- Depends on: B-003
-- Context: `parse_module("() if 0 else(lambda:())")` raises
-  `TypeError: super(type, obj): obj (instance of Lambda) is not an instance or subtype of type (Lambda)`.
-  Also `_ if _ else(lambda:_)` and `def _(): return(lambda:_)` (from #952).
-  `Lambda._safe_to_use_with_word_operator` calls zero-argument `super()`, which breaks
-  because `@add_slots` rebuilds the class. #1448 (`from __future__ import (...)` then
-  `__metaclass__ = type`) shows the same traceback; it did not reproduce on 3.14, but
-  check it on the other supported versions.
-- Acceptance: the three inputs parse and round-trip; no zero-argument `super()` is left
-  in any `@add_slots` class in `libcst/_nodes/` (grep), with a test that would catch a
-  new one if practical.
-- Notes: Confidence high. A closed upstream PR (Instagram/LibCST#1475) tried the same fix.
-
 ### B-010 · `(n): int = 1` fails to parse
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#1011
@@ -1079,6 +1063,23 @@ Next free ID: **B-095**
   real code; low priority. The t-string tests need B-004 on `main`.
 
 ## Done
+
+### B-009 · `TypeError` from `super()` in `Lambda` when a keyword is followed by `(lambda …)`
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#1061, Instagram/LibCST#1448, Instagram/LibCST#952 (part)
+- Depends on: B-003
+- Context: `parse_module("() if 0 else(lambda:())")` raises
+  `TypeError: super(type, obj): obj (instance of Lambda) is not an instance or subtype of type (Lambda)`.
+  Also `_ if _ else(lambda:_)` and `def _(): return(lambda:_)` (from #952).
+  `Lambda._safe_to_use_with_word_operator` calls zero-argument `super()`, which breaks
+  because `@add_slots` rebuilds the class. #1448 (`from __future__ import (...)` then
+  `__metaclass__ = type`) shows the same traceback; it did not reproduce on 3.14, but
+  check it on the other supported versions.
+- Acceptance: the three inputs parse and round-trip; no zero-argument `super()` is left
+  in any `@add_slots` class in `libcst/_nodes/` (grep), with a test that would catch a
+  new one if practical.
+- Notes: Confidence high. A closed upstream PR (Instagram/LibCST#1475) tried the same fix.
+- Branch: agent/B-009-lambda-super-slots
 
 ### B-008 · Whitespace before `:` is dropped in `except` handlers without `as`
 - Type: upstream-fix
