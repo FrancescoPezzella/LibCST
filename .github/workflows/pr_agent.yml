@@ -1,0 +1,59 @@
+name: PR-Agent
+
+# AI review of pull requests with PR-Agent (https://github.com/The-PR-Agent/pr-agent),
+# using the free tier of the Gemini API. Settings for the review itself are in
+# .pr_agent.toml at the repository root.
+#
+# - New, reopened and ready-for-review PRs get an automatic review, unless they are
+#   drafts, were opened by a bot, or come from another fork (no secrets there).
+# - The repository owner can run commands such as /review or /ask "..." in a comment on
+#   any PR, also one from another fork: the owner decides that. Comments from anyone
+#   else are ignored, so others cannot use up the API quota.
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  # issue_comment runs with the repository's secrets. That is safe here: the job never
+  # checks out or runs code from the PR, and it only reacts to the owner's comments.
+  issue_comment:  # zizmor: ignore[dangerous-triggers]
+    types: [created]
+
+permissions: {}
+
+jobs:
+  pr_agent:
+    name: PR-Agent
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: >-
+      github.event.sender.type != 'Bot' && (
+        (github.event_name == 'pull_request'
+          && github.event.pull_request.user.type != 'Bot'
+          && !github.event.pull_request.draft
+          && github.event.pull_request.head.repo.full_name == github.repository)
+        || (github.event_name == 'issue_comment'
+          && github.event.issue.pull_request
+          && github.event.comment.author_association == 'OWNER'
+          && startsWith(github.event.comment.body, '/'))
+      )
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Run PR-Agent
+        # pragent/pr-agent:0.51.0-github_action, pinned by digest
+        uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Set here and not only in .pr_agent.toml, which PR-Agent reads from the
+          # default branch: this way a PR that changes the file still uses Gemini.
+          config.model: "gemini/gemini-3.8-flash"
+          config.fallback_models: '[]'
+          # Gemini on the free tier can take longer than the default 120 seconds.
+          config.ai_timeout: "300"
+          # Review only. /describe would overwrite the PR body the agents write.
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "false"
+          github_action_config.auto_improve: "false"

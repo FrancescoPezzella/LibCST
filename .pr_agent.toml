@@ -1,0 +1,25 @@
+# Settings for PR-Agent (https://github.com/The-PR-Agent/pr-agent), which reviews pull
+# requests on this fork. The workflow is .github/workflows/pr_agent.yml. PR-Agent reads
+# this file from the default branch, so changes here apply after they are merged.
+
+[config]
+model = "gemini/gemini-3.8-flash"
+fallback_models = []
+
+[pr_reviewer]
+extra_instructions = """\
+This is LibCST, a Python library that parses Python source into a Concrete Syntax Tree.
+The tree keeps all formatting (comments, whitespace, parentheses), so
+`parse(code).code == code` must hold for every valid input. Flag any change that could
+lose or alter whitespace or comments.
+
+- Parsing is done by the native Rust parser in native/libcst/ (tokenizer, PEG grammar in
+  src/parser/grammar.rs, Rust node types). A change to a syntax node usually needs the
+  Python class in libcst/_nodes/, the Rust node, the grammar and regenerated code.
+- libcst/matchers/__init__.py, libcst/matchers/_return_types.py and
+  libcst/_typed_visitor.py are generated. They must not be edited by hand.
+- Every bug fix needs a unittest test, in the tests/ package next to the code.
+- Do not suggest changes to CHANGELOG.md or version numbers.
+- Explain why an issue matters, not only what to change: the owner uses the reviews to
+  learn.
+"""
