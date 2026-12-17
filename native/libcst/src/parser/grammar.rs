@@ -176,8 +176,13 @@ parser! {
                     SmallStatement::AnnAssign(make_ann_assignment(
                         AssignTargetExpression::Name(Box::new(a)), col, ann, rhs))
             }
-            // TODO: there's an extra '(' single_target ')' clause here in upstream
-            / a:single_subscript_attribute_target() col:lit(":") ann:expression()
+            // CPython: a=('(' b=single_target ')' | single_subscript_attribute_target)
+            // single_subscript_attribute_target is tried first so that targets such
+            // as `(a).b` (valid before Python 3.9) keep parsing.
+            / a:(
+                    single_subscript_attribute_target()
+                    / lpar:lpar() t:single_target() rpar:rpar() { t.with_parens(lpar, rpar) }
+                ) col:lit(":") ann:expression()
                 rhs:(eq:lit("=") d:annotated_rhs() {(eq, d)})? {
                     SmallStatement::AnnAssign(make_ann_assignment(a, col, ann, rhs))
             }

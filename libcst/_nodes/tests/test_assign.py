@@ -284,10 +284,135 @@ class AnnAssignTest(CSTNodeTest):
                 "parser": parse_statement,
                 "expected_position": None,
             },
+            # Parenthesized name target
+            {
+                "node": cst.SimpleStatementLine(
+                    (
+                        cst.AnnAssign(
+                            target=cst.Name(
+                                "n", lpar=(cst.LeftParen(),), rpar=(cst.RightParen(),)
+                            ),
+                            annotation=cst.Annotation(
+                                annotation=cst.Name("int"),
+                                whitespace_before_indicator=cst.SimpleWhitespace(""),
+                            ),
+                            equal=cst.AssignEqual(),
+                            value=cst.Integer("1"),
+                        ),
+                    )
+                ),
+                "code": "(n): int = 1\n",
+                "parser": parse_statement,
+                "expected_position": None,
+            },
+            # Doubly parenthesized name target, with whitespace inside the parens
+            {
+                "node": cst.SimpleStatementLine(
+                    (
+                        cst.AnnAssign(
+                            target=cst.Name(
+                                "n",
+                                lpar=(
+                                    cst.LeftParen(),
+                                    cst.LeftParen(
+                                        whitespace_after=cst.SimpleWhitespace(" ")
+                                    ),
+                                ),
+                                rpar=(
+                                    cst.RightParen(
+                                        whitespace_before=cst.SimpleWhitespace(" ")
+                                    ),
+                                    cst.RightParen(),
+                                ),
+                            ),
+                            annotation=cst.Annotation(
+                                annotation=cst.Name("int"),
+                                whitespace_before_indicator=cst.SimpleWhitespace(""),
+                            ),
+                            equal=cst.AssignEqual(),
+                            value=cst.Integer("1"),
+                        ),
+                    )
+                ),
+                "code": "(( n )): int = 1\n",
+                "parser": parse_statement,
+                "expected_position": None,
+            },
+            # Parenthesized attribute target without assignment
+            {
+                "node": cst.SimpleStatementLine(
+                    (
+                        cst.AnnAssign(
+                            target=cst.Attribute(
+                                value=cst.Name("a"),
+                                attr=cst.Name("b"),
+                                lpar=(cst.LeftParen(),),
+                                rpar=(cst.RightParen(),),
+                            ),
+                            annotation=cst.Annotation(
+                                annotation=cst.Name("int"),
+                                whitespace_before_indicator=cst.SimpleWhitespace(""),
+                            ),
+                            value=None,
+                        ),
+                    )
+                ),
+                "code": "(a.b): int\n",
+                "parser": parse_statement,
+                "expected_position": None,
+            },
+            # Parenthesized subscript target
+            {
+                "node": cst.SimpleStatementLine(
+                    (
+                        cst.AnnAssign(
+                            target=cst.Subscript(
+                                value=cst.Name("a"),
+                                slice=(
+                                    cst.SubscriptElement(cst.Index(cst.Integer("0"))),
+                                ),
+                                lpar=(cst.LeftParen(),),
+                                rpar=(cst.RightParen(),),
+                            ),
+                            annotation=cst.Annotation(
+                                annotation=cst.Name("int"),
+                                whitespace_before_indicator=cst.SimpleWhitespace(""),
+                            ),
+                            equal=cst.AssignEqual(),
+                            value=cst.Integer("1"),
+                        ),
+                    )
+                ),
+                "code": "(a[0]): int = 1\n",
+                "parser": parse_statement,
+                "expected_position": None,
+            },
         )
     )
     def test_valid(self, **kwargs: Any) -> None:
         self.validate_node(**kwargs)
+
+    @data_provider(
+        (
+            {"code": "(n): int = 1\n", "expect_success": True},
+            {"code": "((n)): int = 1\n", "expect_success": True},
+            {"code": "(a.b): int = 1\n", "expect_success": True},
+            {"code": "(a[0]): int = 1\n", "expect_success": True},
+            # Targets accepted before the fix must keep parsing.
+            {"code": "(a).b: int\n", "expect_success": True},
+            {"code": "(a)[0]: int = 1\n", "expect_success": True},
+            {"code": "(a.b)[0]: int\n", "expect_success": True},
+            {"code": "(a, b): int = 1\n", "expect_success": False},
+            {"code": "((a, b)): int = 1\n", "expect_success": False},
+            {"code": "(a,): int = 1\n", "expect_success": False},
+            {"code": "[a]: int = 1\n", "expect_success": False},
+            {"code": "(*a): int = 1\n", "expect_success": False},
+            {"code": "(a + b): int = 1\n", "expect_success": False},
+            {"code": "(f()): int = 1\n", "expect_success": False},
+        )
+    )
+    def test_parse_target(self, code: str, expect_success: bool) -> None:
+        self.assert_parses(code, parse_statement, expect_success)
 
     @data_provider(
         (
