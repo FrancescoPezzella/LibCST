@@ -16,7 +16,7 @@ from libcst._nodes.expression import BaseExpression
 from libcst._nodes.module import Module
 from libcst._nodes.statement import BaseCompoundStatement, SimpleStatementLine
 from libcst._parser.detect_config import convert_to_utf8
-from libcst._parser.types.config import PartialParserConfig
+from libcst._parser.types.config import AutoConfig, PartialParserConfig
 
 _DEFAULT_PARTIAL_PARSER_CONFIG: PartialParserConfig = PartialParserConfig()
 
@@ -35,7 +35,14 @@ def _parse(
     from libcst import native
 
     if entrypoint == "file_input":
-        parse = partial(native.parse_module, encoding=encoding)
+        default_newline = config.default_newline
+        parse = partial(
+            native.parse_module,
+            encoding=encoding,
+            default_newline=(
+                None if isinstance(default_newline, AutoConfig) else default_newline
+            ),
+        )
     elif entrypoint == "stmt_input":
         parse = native.parse_statement
     elif entrypoint == "expression_input":
