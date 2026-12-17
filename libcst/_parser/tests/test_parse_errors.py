@@ -40,6 +40,21 @@ class ParseErrorsTest(UnitTest):
         self.assertEqual(cm.exception.raw_line, 1)
         self.assertEqual(cm.exception.raw_column, 0)
 
+    def test_unmatched_closing_bracket_reports_its_location(self) -> None:
+        for closing_bracket in (
+            "]",
+            ")",
+            "}",
+        ):
+            with self.subTest(closing_bracket=closing_bracket):
+                with self.assertRaises(cst.ParserSyntaxError) as cm:
+                    cst.parse_module(
+                        f"# first line\n# second line\n  {closing_bracket}\n"
+                    )
+
+                self.assertEqual(cm.exception.raw_line, 3)
+                self.assertEqual(cm.exception.raw_column, 2)
+
     @data_provider(
         {
             # _wrapped_tokenize raises these exceptions
