@@ -398,6 +398,10 @@ class AnnAssignTest(CSTNodeTest):
             {"code": "((n)): int = 1\n", "expect_success": True},
             {"code": "(a.b): int = 1\n", "expect_success": True},
             {"code": "(a[0]): int = 1\n", "expect_success": True},
+            # Targets accepted before the fix must keep parsing.
+            {"code": "(a).b: int\n", "expect_success": True},
+            {"code": "(a)[0]: int = 1\n", "expect_success": True},
+            {"code": "(a.b)[0]: int\n", "expect_success": True},
             {"code": "(a, b): int = 1\n", "expect_success": False},
             {"code": "((a, b)): int = 1\n", "expect_success": False},
             {"code": "(a,): int = 1\n", "expect_success": False},

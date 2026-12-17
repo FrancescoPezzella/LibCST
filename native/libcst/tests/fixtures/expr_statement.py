@@ -16,5 +16,7 @@ abc = a, b, c = x, y, z = xyz = 1, 2, (3, 4)
 (a[0]): int = 1
 ((a)[0]): int = 1
 (a.b[c].d): int
+(a).b: int
+(a)[0]: int = 1
 
 a  ,  =  b
