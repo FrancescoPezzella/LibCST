@@ -14,6 +14,32 @@ from libcst.testing.utils import data_provider, UnitTest
 
 
 class ParseErrorsTest(UnitTest):
+    def test_parser_error_line_and_column(self) -> None:
+        cases = (
+            ("x = (1 2)\ny = 3\nz = 4\n", 1, 8, 9),
+            ("x = 1\ny = (1 2)\nz = 3\n", 2, 8, 9),
+            ("x = 1\ny = (1 2)", 2, 8, 9),
+            ("x = (1\t2)\ny = 3\n", 1, 8, 10),
+        )
+
+        for source, expected_line, expected_raw_column, expected_editor_column in cases:
+            with self.subTest(source=source):
+                with self.assertRaises(cst.ParserSyntaxError) as cm:
+                    cst.parse_module(source)
+
+                error = cm.exception
+                self.assertEqual(error.raw_line, expected_line)
+                self.assertEqual(error.raw_column, expected_raw_column)
+                self.assertEqual(error.editor_line, expected_line)
+                self.assertEqual(error.editor_column, expected_editor_column)
+
+    def test_tokenizer_error_line_defaults_to_first_line(self) -> None:
+        with self.assertRaises(cst.ParserSyntaxError) as cm:
+            cst.parse_module("'")
+
+        self.assertEqual(cm.exception.raw_line, 1)
+        self.assertEqual(cm.exception.raw_column, 0)
+
     @data_provider(
         {
             # _wrapped_tokenize raises these exceptions
