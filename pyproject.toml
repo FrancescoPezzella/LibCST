@@ -33,7 +33,7 @@ Changelog = "https://github.com/Instagram/LibCST/blob/main/CHANGELOG.md"
 [dependency-groups]
 dev = [
     # The default codemod formatter of `libcst.tool initialize`; test_codemod_cli.py runs it.
-    "black==25.1.0",
+    "black==26.10.1",
     "coverage[toml]>=4.5.4",
     "build>=0.10.0",
     "hypothesis>=4.36.0",
