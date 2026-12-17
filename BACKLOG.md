@@ -29,17 +29,6 @@ Next free ID: **B-096**
 <!-- The bugs below were all reproduced on libcst 1.9.0 (= upstream main apart from CI
      changes) with CPython 3.14 on 2026-12-11, unless the item says otherwise. -->
 
-### B-013 · Unmatched closing bracket is reported at 1:0
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#1112
-- Depends on: B-003, B-012
-- Context: A stray `]` on line 3 gives `tokenizer error: unmatched ']'` at line 1,
-  column 0. The tokenizer error falls back to `(0, 0)` in `errors.rs`, although the
-  position is known.
-- Acceptance: the error points at the stray bracket (also for `)` and `}`); tests.
-- Notes: Confidence medium-high. Depends on B-012 because both change `errors.rs`.
-  Upstream PR Instagram/LibCST#1499 (other author, open).
-
 ### B-014 · Valid code rejected when a keyword touches a float or a parenthesis
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#950, Instagram/LibCST#952
@@ -1031,6 +1020,18 @@ Next free ID: **B-096**
   real code; low priority. The t-string tests need B-004 on `main`.
 
 ## Done
+
+### B-013 · Unmatched closing bracket is reported at 1:0
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#1112
+- Depends on: B-003, B-012
+- Context: A stray `]` on line 3 gives `tokenizer error: unmatched ']'` at line 1,
+  column 0. The tokenizer error falls back to `(0, 0)` in `errors.rs`, although the
+  position is known.
+- Acceptance: the error points at the stray bracket (also for `)` and `}`); tests.
+- Notes: Confidence medium-high. Depends on B-012 because both change `errors.rs`.
+  Upstream PR Instagram/LibCST#1499 (other author, open).
+- Branch: agent/B-013-unmatched-closing-bracket
 
 ### B-012 · `ParserSyntaxError.raw_line` is off by one
 - Type: upstream-fix
