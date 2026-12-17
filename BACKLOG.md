@@ -29,17 +29,6 @@ Next free ID: **B-096**
 <!-- The bugs below were all reproduced on libcst 1.9.0 (= upstream main apart from CI
      changes) with CPython 3.14 on 2026-12-11, unless the item says otherwise. -->
 
-### B-010 · `(n): int = 1` fails to parse
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#1011
-- Depends on: B-003
-- Context: A parenthesized simple target in an annotated assignment is valid Python, but
-  the native parser raises `ParserSyntaxError`.
-- Acceptance: `(n): int = 1`, `((n)): int = 1` and `(a.b): int = 1` parse and round-trip;
-  invalid targets such as `(a, b): int = 1` still fail. Grammar change in `grammar.rs`,
-  native fixture, node test.
-- Notes: Confidence high. Upstream PR Instagram/LibCST#1486 (other author, open).
-
 ### B-011 · Native parser ignores `PartialParserConfig(default_newline=…)`
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#902
@@ -1064,6 +1053,18 @@ Next free ID: **B-096**
   real code; low priority. The t-string tests need B-004 on `main`.
 
 ## Done
+
+### B-010 · `(n): int = 1` fails to parse
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#1011
+- Depends on: B-003
+- Context: A parenthesized simple target in an annotated assignment is valid Python, but
+  the native parser raises `ParserSyntaxError`.
+- Acceptance: `(n): int = 1`, `((n)): int = 1` and `(a.b): int = 1` parse and round-trip;
+  invalid targets such as `(a, b): int = 1` still fail. Grammar change in `grammar.rs`,
+  native fixture, node test.
+- Notes: Confidence high. Upstream PR Instagram/LibCST#1486 (other author, open).
+- Branch: agent/B-010-parenthesized-annassign-target
 
 ### B-006 · GatherExportsVisitor ignores `__all__.append()`, `.extend()` and `.remove()`
 - Type: upstream-fix
