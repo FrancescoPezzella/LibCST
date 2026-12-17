@@ -29,16 +29,6 @@ Next free ID: **B-096**
 <!-- The bugs below were all reproduced on libcst 1.9.0 (= upstream main apart from CI
      changes) with CPython 3.14 on 2026-12-11, unless the item says otherwise. -->
 
-### B-011 · Native parser ignores `PartialParserConfig(default_newline=…)`
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#902
-- Depends on: B-003
-- Context: `parse_module("x = 1\r\n", PartialParserConfig(default_newline="\n")).default_newline`
-  is `"\r\n"`; it should be `"\n"` (the old pure-Python parser respected it).
-- Acceptance: the configured value wins; without a configured value the detected newline
-  is used as before. Test in `libcst/_parser/tests/`.
-- Notes: Confidence high. Upstream PR Instagram/LibCST#1504 (other author, open).
-
 ### B-012 · `ParserSyntaxError.raw_line` is off by one
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#1472
@@ -1053,6 +1043,17 @@ Next free ID: **B-096**
   real code; low priority. The t-string tests need B-004 on `main`.
 
 ## Done
+
+### B-011 · Native parser ignores `PartialParserConfig(default_newline=…)`
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#902
+- Depends on: B-003
+- Context: `parse_module("x = 1\r\n", PartialParserConfig(default_newline="\n")).default_newline`
+  is `"\r\n"`; it should be `"\n"` (the old pure-Python parser respected it).
+- Acceptance: the configured value wins; without a configured value the detected newline
+  is used as before. Test in `libcst/_parser/tests/`.
+- Notes: Confidence high. Upstream PR Instagram/LibCST#1504 (other author, open).
+- Branch: agent/B-011-default-newline-config
 
 ### B-010 · `(n): int = 1` fails to parse
 - Type: upstream-fix

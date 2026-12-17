@@ -4,9 +4,10 @@
 # LICENSE file in the root directory of this source tree.
 
 # pyre-strict
+import libcst as cst
 from libcst._parser.parso.utils import PythonVersionInfo
 from libcst._parser.types.config import _pick_compatible_python_version
-from libcst.testing.utils import UnitTest
+from libcst.testing.utils import data_provider, UnitTest
 
 
 class ConfigTest(UnitTest):
@@ -40,3 +41,48 @@ class ConfigTest(UnitTest):
             ),
         ):
             _pick_compatible_python_version("1.0")
+
+
+class DefaultNewlineConfigTest(UnitTest):
+    @data_provider(
+        (
+            # (source, configured default_newline, expected default_newline)
+            ("x = 1\r\n", "\n", "\n"),
+            ("x = 1\n", "\r\n", "\r\n"),
+            ("x = 1\n", "\r", "\r"),
+            ("x = 1\ny = 2\r\n", "\r\n", "\r\n"),
+            ("x = 1", "\r\n", "\r\n"),
+            ("", "\r\n", "\r\n"),
+        )
+    )
+    def test_configured_default_newline(
+        self, source: str, newline: str, expected: str
+    ) -> None:
+        module = cst.parse_module(
+            source, cst.PartialParserConfig(default_newline=newline)
+        )
+        self.assertEqual(module.default_newline, expected)
+        # The configured value must not change how the source round-trips.
+        self.assertEqual(module.code, source)
+
+    @data_provider(
+        (
+            # (source, expected detected default_newline)
+            ("x = 1\n", "\n"),
+            ("x = 1\r\n", "\r\n"),
+            ("x = 1", "\n"),
+        )
+    )
+    def test_detected_default_newline(self, source: str, expected: str) -> None:
+        module = cst.parse_module(source)
+        self.assertEqual(module.default_newline, expected)
+        self.assertEqual(module.code, source)
+
+    def test_configured_default_newline_used_for_new_code(self) -> None:
+        module = cst.parse_module(
+            "x = 1\r\n", cst.PartialParserConfig(default_newline="\n")
+        )
+        new_module = module.with_changes(
+            body=[*module.body, cst.parse_statement("y = 2")]
+        )
+        self.assertEqual(new_module.code, "x = 1\r\ny = 2\n")
