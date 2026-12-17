@@ -29,18 +29,6 @@ Next free ID: **B-096**
 <!-- The bugs below were all reproduced on libcst 1.9.0 (= upstream main apart from CI
      changes) with CPython 3.14 on 2026-12-11, unless the item says otherwise. -->
 
-### B-012 · `ParserSyntaxError.raw_line` is off by one
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#1472
-- Depends on: B-003
-- Context: For `x = (1 2)\ny = 3\nz = 4\n` the error says `raw_line=2, raw_column=8`;
-  it should be line 1, column 9. The native error adds 1 to an already 1-based line
-  (`native/libcst/src/parser/errors.rs`), which also breaks the tab adjustment and the
-  end-of-file clamping in `libcst/_exceptions.py`. The issue has a full analysis.
-- Acceptance: both examples from the issue report the right line and column; tests for
-  an error on the first line, a middle line and the last line, and with tabs.
-- Notes: Confidence high. Upstream PR Instagram/LibCST#1474 (other author, open).
-
 ### B-013 · Unmatched closing bracket is reported at 1:0
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#1112
@@ -1043,6 +1031,19 @@ Next free ID: **B-096**
   real code; low priority. The t-string tests need B-004 on `main`.
 
 ## Done
+
+### B-012 · `ParserSyntaxError.raw_line` is off by one
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#1472
+- Depends on: B-003
+- Context: For `x = (1 2)\ny = 3\nz = 4\n` the error says `raw_line=2, raw_column=8`;
+  it should be line 1, column 9. The native error adds 1 to an already 1-based line
+  (`native/libcst/src/parser/errors.rs`), which also breaks the tab adjustment and the
+  end-of-file clamping in `libcst/_exceptions.py`. The issue has a full analysis.
+- Acceptance: both examples from the issue report the right line and column; tests for
+  an error on the first line, a middle line and the last line, and with tabs.
+- Notes: Confidence high. Upstream PR Instagram/LibCST#1474 (other author, open).
+- Branch: agent/B-012-parser-raw-line
 
 ### B-011 · Native parser ignores `PartialParserConfig(default_newline=…)`
 - Type: upstream-fix
