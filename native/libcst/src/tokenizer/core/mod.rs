@@ -161,8 +161,12 @@ pub enum TokError<'t> {
     UnterminatedString,
     #[error("unterminated triple-quoted string literal")]
     UnterminatedTripleQuotedString,
-    #[error("unmatched {0:?}")]
-    UnmatchedClosingParen(char),
+    #[error("unmatched {closing:?}")]
+    UnmatchedClosingParen {
+        closing: char,
+        line: usize,
+        column: usize,
+    },
     #[error("Closing parenthesis {1:?} does not match opening parenthesis {0:?}")]
     MismatchedClosingParen(char, char),
     #[error("Closing parenthesis {1:?} does not match opening parenthesis {0:?} on line {2:}")]
@@ -455,7 +459,11 @@ impl<'t> TokState<'t> {
                             }
                         }
                     } else {
-                        Err(TokError::UnmatchedClosingParen(closing))
+                        Err(TokError::UnmatchedClosingParen {
+                            closing,
+                            line: self.start_pos.line_number(),
+                            column: self.start_pos.char_column_number(),
+                        })
                     }
                 }
 
@@ -1025,7 +1033,11 @@ impl<'t> TokState<'t> {
                         // don't actually consume the }, and generate an OP for it instead
                         break 'outer;
                     } else if !self.text_pos.consume("}}") {
-                        return Err(TokError::UnmatchedClosingParen('}'));
+                        return Err(TokError::UnmatchedClosingParen {
+                            closing: '}',
+                            line: self.text_pos.line_number(),
+                            column: self.text_pos.char_column_number(),
+                        });
                     }
                 }
                 _ => {

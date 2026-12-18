@@ -32,6 +32,7 @@ mod py_error {
     use pyo3::{Bound, IntoPyObject, PyErr, PyResult, Python};
 
     use super::ParserError;
+    use crate::tokenizer::TokError;
 
     impl<'a> From<ParserError<'a>> for PyErr {
         fn from(e: ParserError) -> Self {
@@ -46,6 +47,10 @@ mod py_error {
                     ParserError::ParserError(err, ..) => {
                         (err.location.start_pos.line, err.location.start_pos.column)
                     }
+                    ParserError::TokenizerError(
+                        TokError::UnmatchedClosingParen { line, column, .. },
+                        ..,
+                    ) => (*line, *column),
                     _ => (0, 0),
                 };
                 if line == 0 {
