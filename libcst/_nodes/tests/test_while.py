@@ -105,6 +105,16 @@ class WhileTest(CSTNodeTest):
                 "parser": parse_statement,
                 "expected_position": CodeRange((1, 0), (1, 19)),
             },
+            {
+                "node": cst.While(
+                    cst.Float(".0"),
+                    cst.SimpleStatementSuite((cst.Pass(),)),
+                    whitespace_after_while=cst.SimpleWhitespace(""),
+                ),
+                "code": "while.0: pass\n",
+                "parser": parse_statement,
+                "expected_position": CodeRange((1, 0), (1, 13)),
+            },
             # Whitespace
             {
                 "node": cst.While(
@@ -127,6 +137,14 @@ class WhileTest(CSTNodeTest):
             {
                 "get_node": lambda: cst.While(
                     cst.Call(cst.Name("iter")),
+                    cst.SimpleStatementSuite((cst.Pass(),)),
+                    whitespace_after_while=cst.SimpleWhitespace(""),
+                ),
+                "expected_re": "Must have at least one space after 'while' keyword",
+            },
+            {
+                "get_node": lambda: cst.While(
+                    cst.Float("0.0"),
                     cst.SimpleStatementSuite((cst.Pass(),)),
                     whitespace_after_while=cst.SimpleWhitespace(""),
                 ),

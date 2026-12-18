@@ -38,6 +38,13 @@ class ReturnCreateTest(CSTNodeTest):
                 ),
                 "expected_re": "Must have at least one space after 'return'.",
             },
+            {
+                "get_node": lambda: cst.Return(
+                    cst.IfExp(cst.Name("_"), cst.Name("_"), cst.Name("_")),
+                    whitespace_after_return=cst.SimpleWhitespace(""),
+                ),
+                "expected_re": "Must have at least one space after 'return'.",
+            },
         )
     )
     def test_invalid(self, **kwargs: Any) -> None:
@@ -90,6 +97,24 @@ class ReturnParseTest(CSTNodeTest):
                     ]
                 ),
                 "code": "return(abc)\n",
+                "parser": parse_statement,
+            },
+            {
+                "node": cst.SimpleStatementLine(
+                    [
+                        cst.Return(
+                            cst.IfExp(
+                                lpar=[cst.LeftParen()],
+                                body=cst.Name("_"),
+                                test=cst.Name("_"),
+                                orelse=cst.Name("_"),
+                                rpar=[cst.RightParen()],
+                            ),
+                            whitespace_after_return=cst.SimpleWhitespace(""),
+                        )
+                    ]
+                ),
+                "code": "return(_ if _ else _)\n",
                 "parser": parse_statement,
             },
             {

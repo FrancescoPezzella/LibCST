@@ -468,6 +468,13 @@ class Float(BaseNumber):
             rpar=visit_sequence(self, "rpar", self.rpar, visitor),
         )
 
+    def _safe_to_use_with_word_operator(self, position: ExpressionPosition) -> bool:
+        # A number that starts with a dot, such as ".5", can directly follow a
+        # keyword: "x in.5" is valid.
+        if position == ExpressionPosition.RIGHT and self.value.startswith("."):
+            return True
+        return super(Float, self)._safe_to_use_with_word_operator(position)
+
     def _validate(self) -> None:
         super(Float, self)._validate()
         if not re.fullmatch(FLOATNUMBER_RE, self.value):
@@ -504,6 +511,13 @@ class Imaginary(BaseNumber):
             value=self.value,
             rpar=visit_sequence(self, "rpar", self.rpar, visitor),
         )
+
+    def _safe_to_use_with_word_operator(self, position: ExpressionPosition) -> bool:
+        # A number that starts with a dot, such as ".5", can directly follow a
+        # keyword: "x in.5" is valid.
+        if position == ExpressionPosition.RIGHT and self.value.startswith("."):
+            return True
+        return super(Imaginary, self)._safe_to_use_with_word_operator(position)
 
     def _validate(self) -> None:
         super(Imaginary, self)._validate()
@@ -2780,6 +2794,8 @@ class IfExp(BaseExpression):
     whitespace_after_else: BaseParenthesizableWhitespace = SimpleWhitespace.field(" ")
 
     def _safe_to_use_with_word_operator(self, position: ExpressionPosition) -> bool:
+        if super(IfExp, self)._safe_to_use_with_word_operator(position):
+            return True
         if position == ExpressionPosition.RIGHT:
             return self.body._safe_to_use_with_word_operator(position)
         else:

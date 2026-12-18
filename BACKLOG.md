@@ -29,20 +29,6 @@ Next free ID: **B-096**
 <!-- The bugs below were all reproduced on libcst 1.9.0 (= upstream main apart from CI
      changes) with CPython 3.14 on 2026-12-11, unless the item says otherwise. -->
 
-### B-014 · Valid code rejected when a keyword touches a float or a parenthesis
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#950, Instagram/LibCST#952
-- Depends on: B-009
-- Context: CPython accepts these, libcst raises `CSTValidationError` ("Must have at
-  least one space …"): `_ in.0`, `while.0:_`, `_ if _ else.0`, `(_ if _ else _)in _`,
-  `_ if(_ if _ else _) else _`, `_ if _ else(_ if _ else _)`, `def _(): return(_ if _ else _)`.
-  The `_safe_to_use_with_word_operator` checks are too strict for a following `.0`
-  float and for parenthesized expressions.
-- Acceptance: all seven inputs parse and round-trip; inputs that really need a space
-  (`_ if _ elsex`) still fail. Tests in the node tests for each node involved.
-- Notes: Confidence medium. Depends on B-009, which fixes the `lambda` cases of #952 in
-  the same code.
-
 ### B-015 · Mixed tabs/spaces and backslash-continued indentation fail to parse
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#829, Instagram/LibCST#951
@@ -1020,6 +1006,21 @@ Next free ID: **B-096**
   real code; low priority. The t-string tests need B-004 on `main`.
 
 ## Done
+
+### B-014 · Valid code rejected when a keyword touches a float or a parenthesis
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#950, Instagram/LibCST#952
+- Depends on: B-009
+- Context: CPython accepts these, libcst raises `CSTValidationError` ("Must have at
+  least one space …"): `_ in.0`, `while.0:_`, `_ if _ else.0`, `(_ if _ else _)in _`,
+  `_ if(_ if _ else _) else _`, `_ if _ else(_ if _ else _)`, `def _(): return(_ if _ else _)`.
+  The `_safe_to_use_with_word_operator` checks are too strict for a following `.0`
+  float and for parenthesized expressions.
+- Acceptance: all seven inputs parse and round-trip; inputs that really need a space
+  (`_ if _ elsex`) still fail. Tests in the node tests for each node involved.
+- Notes: Confidence medium. Depends on B-009, which fixes the `lambda` cases of #952 in
+  the same code.
+- Branch: agent/B-014-keyword-touching-float-paren
 
 ### B-013 · Unmatched closing bracket is reported at 1:0
 - Type: upstream-fix
