@@ -86,6 +86,23 @@ class NumberTest(CSTNodeTest):
                 parse_expression,
                 CodeRange((1, 1), (1, 7)),
             ),
+            # A number that starts with a dot can follow a keyword without a space
+            (
+                cst.UnaryOperation(
+                    operator=cst.Not(whitespace_after=cst.SimpleWhitespace("")),
+                    expression=cst.Float(".5"),
+                ),
+                "not.5",
+                parse_expression,
+            ),
+            (
+                cst.UnaryOperation(
+                    operator=cst.Not(whitespace_after=cst.SimpleWhitespace("")),
+                    expression=cst.Imaginary(".5j"),
+                ),
+                "not.5j",
+                parse_expression,
+            ),
         )
     )
     def test_valid(
@@ -122,6 +139,20 @@ class NumberTest(CSTNodeTest):
             (
                 lambda: cst.Imaginary("5i", rpar=(cst.RightParen(),)),
                 "right paren without left paren",
+            ),
+            (
+                lambda: cst.UnaryOperation(
+                    operator=cst.Not(whitespace_after=cst.SimpleWhitespace("")),
+                    expression=cst.Float("5.5"),
+                ),
+                "at least one space after not operator",
+            ),
+            (
+                lambda: cst.UnaryOperation(
+                    operator=cst.Not(whitespace_after=cst.SimpleWhitespace("")),
+                    expression=cst.Imaginary("5j"),
+                ),
+                "at least one space after not operator",
             ),
         )
     )

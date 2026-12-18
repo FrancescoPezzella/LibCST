@@ -103,6 +103,71 @@ class IfExpTest(CSTNodeTest):
                 "( foo  if  bar  else  baz )",
                 CodeRange((1, 2), (1, 25)),
             ),
+            # A float that starts with a dot can follow a keyword without a space
+            (
+                cst.IfExp(
+                    body=cst.Name("_"),
+                    test=cst.Name("_"),
+                    orelse=cst.Float(".0"),
+                    whitespace_after_else=cst.SimpleWhitespace(""),
+                ),
+                "_ if _ else.0",
+            ),
+            (
+                cst.IfExp(
+                    body=cst.Name("_"),
+                    whitespace_after_if=cst.SimpleWhitespace(""),
+                    test=cst.Imaginary(".0j"),
+                    orelse=cst.Name("_"),
+                ),
+                "_ if.0j else _",
+            ),
+            # A parenthesized if expression can touch a keyword
+            (
+                cst.IfExp(
+                    body=cst.Name("_"),
+                    whitespace_after_if=cst.SimpleWhitespace(""),
+                    test=cst.IfExp(
+                        lpar=(cst.LeftParen(),),
+                        body=cst.Name("_"),
+                        test=cst.Name("_"),
+                        orelse=cst.Name("_"),
+                        rpar=(cst.RightParen(),),
+                    ),
+                    orelse=cst.Name("_"),
+                ),
+                "_ if(_ if _ else _) else _",
+            ),
+            (
+                cst.IfExp(
+                    body=cst.Name("_"),
+                    test=cst.Name("_"),
+                    whitespace_after_else=cst.SimpleWhitespace(""),
+                    orelse=cst.IfExp(
+                        lpar=(cst.LeftParen(),),
+                        body=cst.Name("_"),
+                        test=cst.Name("_"),
+                        orelse=cst.Name("_"),
+                        rpar=(cst.RightParen(),),
+                    ),
+                ),
+                "_ if _ else(_ if _ else _)",
+            ),
+            (
+                cst.IfExp(
+                    body=cst.IfExp(
+                        lpar=(cst.LeftParen(),),
+                        body=cst.Name("_"),
+                        test=cst.Name("_"),
+                        orelse=cst.Name("_"),
+                        rpar=(cst.RightParen(),),
+                    ),
+                    whitespace_before_if=cst.SimpleWhitespace(""),
+                    test=cst.Name("_"),
+                    orelse=cst.Name("_"),
+                ),
+                "(_ if _ else _)if _ else _",
+            ),
         )
     )
     def test_valid(
@@ -130,9 +195,61 @@ class IfExpTest(CSTNodeTest):
                 ),
                 "right paren without left paren",
             ),
+            # Only a float that starts with a dot can touch the keyword
+            (
+                lambda: cst.IfExp(
+                    body=cst.Name("_"),
+                    test=cst.Name("_"),
+                    orelse=cst.Float("0.0"),
+                    whitespace_after_else=cst.SimpleWhitespace(""),
+                ),
+                "Must have at least one space after 'else' keyword.",
+            ),
+            (
+                lambda: cst.IfExp(
+                    body=cst.Name("_"),
+                    test=cst.Integer("0"),
+                    orelse=cst.Name("_"),
+                    whitespace_after_if=cst.SimpleWhitespace(""),
+                ),
+                "Must have at least one space after 'if' keyword.",
+            ),
+            # An if expression without parentheses still needs the space
+            (
+                lambda: cst.IfExp(
+                    body=cst.Name("_"),
+                    test=cst.Name("_"),
+                    orelse=cst.IfExp(
+                        body=cst.Name("_"), test=cst.Name("_"), orelse=cst.Name("_")
+                    ),
+                    whitespace_after_else=cst.SimpleWhitespace(""),
+                ),
+                "Must have at least one space after 'else' keyword.",
+            ),
+            (
+                lambda: cst.IfExp(
+                    body=cst.IfExp(
+                        body=cst.Name("_"), test=cst.Name("_"), orelse=cst.Name("_")
+                    ),
+                    test=cst.Name("_"),
+                    orelse=cst.Name("_"),
+                    whitespace_before_if=cst.SimpleWhitespace(""),
+                ),
+                "Must have at least one space before 'if' keyword.",
+            ),
         )
     )
     def test_invalid(
         self, get_node: Callable[[], cst.CSTNode], expected_re: str
     ) -> None:
         self.assert_invalid(get_node, expected_re)
+
+    @data_provider(
+        (
+            ("_ if _ elsex\n",),
+            ("_ if _ else.x\n",),
+        )
+    )
+    def test_keyword_touching_name_is_rejected(self, code: str) -> None:
+        with self.assertRaises(cst.ParserSyntaxError):
+            cst.parse_module(code)

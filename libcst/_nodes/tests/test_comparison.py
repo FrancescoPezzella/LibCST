@@ -222,6 +222,38 @@ class ComparisonTest(CSTNodeTest):
                 ),
                 "a if(b > c)else d",
             ),
+            # A float that starts with a dot can follow a word operator directly
+            (
+                cst.Comparison(
+                    left=cst.Name("_"),
+                    comparisons=(
+                        cst.ComparisonTarget(
+                            operator=cst.In(whitespace_after=cst.SimpleWhitespace("")),
+                            comparator=cst.Float(".0"),
+                        ),
+                    ),
+                ),
+                "_ in.0",
+            ),
+            # A parenthesized if expression can touch a word operator
+            (
+                cst.Comparison(
+                    left=cst.IfExp(
+                        lpar=(cst.LeftParen(),),
+                        body=cst.Name("_"),
+                        test=cst.Name("_"),
+                        orelse=cst.Name("_"),
+                        rpar=(cst.RightParen(),),
+                    ),
+                    comparisons=(
+                        cst.ComparisonTarget(
+                            operator=cst.In(whitespace_before=cst.SimpleWhitespace("")),
+                            comparator=cst.Name("_"),
+                        ),
+                    ),
+                ),
+                "(_ if _ else _)in _",
+            ),
         )
     )
     def test_valid(
@@ -344,6 +376,19 @@ class ComparisonTest(CSTNodeTest):
                     whitespace_before_else=cst.SimpleWhitespace(""),
                 ),
                 "Must have at least one space before 'else' keyword.",
+            ),
+            # _ in0.0
+            (
+                lambda: cst.Comparison(
+                    left=cst.Name("_"),
+                    comparisons=(
+                        cst.ComparisonTarget(
+                            operator=cst.In(whitespace_after=cst.SimpleWhitespace("")),
+                            comparator=cst.Float("0.0"),
+                        ),
+                    ),
+                ),
+                "at least one space around comparison operator",
             ),
         )
     )
