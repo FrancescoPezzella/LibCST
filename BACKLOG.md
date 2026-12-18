@@ -29,19 +29,6 @@ Next free ID: **B-096**
 <!-- The bugs below were all reproduced on libcst 1.9.0 (= upstream main apart from CI
      changes) with CPython 3.14 on 2026-12-11, unless the item says otherwise. -->
 
-### B-015 · Mixed tabs/spaces and backslash-continued indentation fail to parse
-- Type: upstream-fix
-- Upstream: Instagram/LibCST#829, Instagram/LibCST#951
-- Depends on: B-003
-- Context: Valid code that the native tokenizer rejects with `ParserSyntaxError`:
-  `def foo(x):\n\t with x:\n\t\t pass\n` (#829), `fr"\\\n"`, `if _:\n _\n\\\nif _:\\ _`,
-  `if _:\n if _:\n\t _`, `def e():\n r\n\\\ndef r():\n p` (#951).
-- Acceptance: each input that CPython 3.14 compiles parses and round-trips; inputs that
-  CPython rejects (inconsistent tabs/spaces) still fail. Native fixtures and tests.
-- Notes: Confidence medium-low: tokenizer work in `native/libcst/src/tokenizer/`. Follow
-  CPython's tokenizer rules for tabs (tab stops of 8, compared both ways). If one of the
-  cases turns out to be much harder, finish the others and say so in the PR.
-
 ### B-016 · `parse_module(b"#\x80")` raises `SyntaxError` from encoding detection
 - Type: upstream-fix
 - Upstream: Instagram/LibCST#1078
@@ -1429,7 +1416,19 @@ Next free ID: **B-096**
 
 ## Parked
 
-_(empty)_
+### B-015 · Mixed tabs/spaces and backslash-continued indentation fail to parse
+- Type: upstream-fix
+- Upstream: Instagram/LibCST#829, Instagram/LibCST#951
+- Depends on: B-003
+- Context: Valid code that the native tokenizer rejects with `ParserSyntaxError`:
+  `def foo(x):\n\t with x:\n\t\t pass\n` (#829), `fr"\\\n"`, `if _:\n _\n\\\nif _:\\ _`,
+  `if _:\n if _:\n\t _`, `def e():\n r\n\\\ndef r():\n p` (#951).
+- Acceptance: each input that CPython 3.14 compiles parses and round-trips; inputs that
+  CPython rejects (inconsistent tabs/spaces) still fail. Native fixtures and tests.
+- Notes: Parked because relaxing the token iterator's raw-prefix check makes the sample
+  parse, but its round-trip then changes the original indentation. Preserving the exact
+  absolute indentation requires carrying additional parsed indentation state through the
+  Python CST and codegen. Decide whether to extend that representation before resuming.
 
 ## Rejected
 
