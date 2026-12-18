@@ -247,7 +247,7 @@ class IfExpTest(CSTNodeTest):
     @data_provider(
         (
             ("_ if _ elsex\n",),
-            ("_ if _ else.x\n",),
+            ("_ if _ else0.0\n",),
         )
     )
     def test_keyword_touching_name_is_rejected(self, code: str) -> None:
